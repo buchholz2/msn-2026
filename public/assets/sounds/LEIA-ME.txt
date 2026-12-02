@@ -1,0 +1,15 @@
+Sons personalizados (opcional)
+==============================
+
+O MSN 2026 já vem com sons próprios, gerados pelo navegador.
+Se você quiser usar outros sons (por exemplo, os do MSN antigo que você tenha
+guardado), coloque arquivos MP3, WAV ou OGG nesta pasta com estes nomes exatos:
+
+  entrar.mp3     -> quando um contato fica online
+  mensagem.mp3   -> nova mensagem
+  nudge.mp3      -> chamar a atenção
+  alerta.mp3     -> pedidos de amizade e avisos
+  chamada.mp3    -> toque de chamada recebida
+
+Se um arquivo existir, ele é usado no lugar do som padrão. Recarregue a página
+depois de adicionar os arquivos.

@@ -1,0 +1,21 @@
+node_modules/
+data/
+.env
+build/
+dist/
+logs/
+desktop/bin/
+desktop/obj/
+servidor-mac/Caddyfile
+data-teste/
+# Configuração local e documentos internos (dados pessoais do operador)
+.claude/
+.lgpd/
+capturas/
+backups/
+*.log
+*.antigo
+# Gerado a cada build com o endereço do servidor de quem compilou
+desktop/Build.cs
+downloads/
+*.pem

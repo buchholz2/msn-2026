@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canal de denúncia · MSN 2026</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="paginas.css">
+</head>
+<body>
+<main>
+  <header class="top"><img src="logo.svg" alt=""><a href="/">MSN 2026</a></header>
+  <article class="card">
+    <h1>Canal de denúncia</h1>
+    <p class="meta">Para vítimas, responsáveis, representantes, Ministério Público, entidades e qualquer pessoa, mesmo sem conta (Lei nº 15.211/2025, Arts. 28 e 29)</p>
+    <div class="box">
+      <p>⚠️ <b>Em perigo imediato, ligue 190.</b> Violações de direitos de crianças e adolescentes: <b>Disque 100</b>. Crimes na internet: <b>new.safernet.org.br/denuncie</b>.</p>
+      <p>Não envie nem guarde cópias de imagens de abuso. Descreva onde está o conteúdo (nome do servidor, canal, pessoa, data e hora).</p>
+    </div>
+    <h2>Fazer uma denúncia</h2>
+    <p>Por lei, este canal <b>não aceita denúncias anônimas</b> (Art. 29, § 2º). Seus dados de contato só servem para dar retorno sobre a denúncia e não são mostrados para quem foi denunciado.</p>
+    <form id="form" novalidate>
+      <label>Seu nome <input name="nome" maxlength="120" required autocomplete="name"></label>
+      <label>E-mail ou telefone para contato <input name="contato" maxlength="160" required autocomplete="email"></label>
+      <label>Você é
+        <select name="relacao">
+          <option value="vitima">A vítima</option>
+          <option value="responsavel">Pai, mãe ou responsável pela vítima</option>
+          <option value="representante">Representante legal</option>
+          <option value="ministerio-publico">Ministério Público</option>
+          <option value="entidade">Entidade de proteção</option>
+          <option value="outro">Outra pessoa</option>
+        </select>
+      </label>
+      <label>Motivo <select name="categoria" id="cat"></select></label>
+      <label>Onde está o conteúdo <input name="conteudo" maxlength="1000" placeholder="Ex.: servidor “X”, canal #geral, usuário “Y”, mensagem de 01/12 às 20h"></label>
+      <label>O que aconteceu <textarea name="descricao" rows="6" maxlength="4000" required></textarea></label>
+      <button type="submit">Enviar denúncia</button>
+      <p id="out" role="status"></p>
+    </form>
+    <p class="meta" style="margin-top:18px">Contato do responsável pelo serviço: {{CONTATO}}</p>
+  </article>
+  <footer><a href="/privacidade.html">Política de Privacidade</a> · <a href="/termos.html">Termos de Uso</a> · <a href="/seguranca.html">Segurança de crianças e adolescentes</a></footer>
+</main>
+<script src="denuncia.js"></script>
+</body>
+</html>

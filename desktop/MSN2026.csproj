@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    MSN 2026 — aplicativo portátil para Windows.
+    Um único .exe, sem instalação: usa o WebView2 (o motor do Edge que já vem no Windows 10/11)
+    e o .NET Framework 4.8 (também já vem no Windows). Tudo o que o app grava fica na pasta
+    "MSN2026-dados" ao lado do .exe — apagou a pasta, apagou tudo.
+    Para gerar: npm run build:app  (ou: dotnet build -c Release)
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>MSN2026</AssemblyName>
+    <RootNamespace>Msn2026</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <Product>MSN 2026</Product>
+    <AssemblyTitle>MSN 2026</AssemblyTitle>
+    <!-- Deixa claro que é um projeto independente: antivírus desconfiam de programa sem assinatura que
+         "parece" ser de uma empresa grande (MSN lembra a Microsoft). -->
+    <Company>Projeto independente MSN 2026 (não oficial)</Company>
+    <Authors>Projeto independente MSN 2026</Authors>
+    <Description>MSN 2026 - mensageiro portátil (projeto independente, sem vínculo com a Microsoft)</Description>
+    <Copyright>© 2026 Projeto independente MSN 2026. Sem vínculo com a Microsoft.</Copyright>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <!-- As DLLs do WebView2 vão embutidas no .exe; não precisa copiá-las para a saída. -->
+    <WebView2LoaderPreference>Static</WebView2LoaderPreference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+  </ItemGroup>
+
+  <!-- "Ouvindo agora" automático: lê a música que está tocando no Windows (APIs WinRT de mídia).
+       Só referência na hora de compilar; nada a mais vai junto com o .exe. -->
+  <PropertyGroup>
+    <WinMdMsn>$(MSBuildProgramFiles32)\Windows Kits\10\UnionMetadata\10.0.26100.0\Windows.winmd</WinMdMsn>
+    <WinRtMsn>$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll</WinRtMsn>
+  </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(WinMdMsn)') And Exists('$(WinRtMsn)')">
+    <DefineConstants>$(DefineConstants);WINRT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(WinMdMsn)') And Exists('$(WinRtMsn)')">
+    <Reference Include="Windows"><HintPath>$(WinMdMsn)</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime.WindowsRuntime"><HintPath>$(WinRtMsn)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Embute as DLLs do WebView2 dentro do .exe (o app extrai/carrega na hora de abrir). -->
+  <Target Name="EmbutirWebView2" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.Core.dll" LogicalName="lib/Microsoft.Web.WebView2.Core.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.WinForms.dll" LogicalName="lib/Microsoft.Web.WebView2.WinForms.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="native/x64/WebView2Loader.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x86\native\WebView2Loader.dll" LogicalName="native/x86/WebView2Loader.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-arm64\native\WebView2Loader.dll" LogicalName="native/arm64/WebView2Loader.dll" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#5b8cff">
+  <title>MSN 2026</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MSN 2026">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="MSN 2026: conversas, chamadas de voz e vídeo, servidores, figurinhas e memes.">
+  <link rel="stylesheet" href="style.css">
+  <script src="boot.js"></script>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+  <!-- Tela de entrada -->
+  <section id="login" class="screen">
+    <form id="loginForm" class="login-card glass" autocomplete="on" novalidate>
+      <div class="login-top"><button type="button" class="link" id="loginAjuda">Ajuda ▾</button></div>
+      <div class="login-brand">
+        <img src="logo.svg" alt="" class="login-logo">
+        <div class="brand-name">MSN <span>2026</span></div>
+      </div>
+
+      <div class="login-dp-wrap">
+        <div id="loginDp" class="dp xl st-on"><span class="ph">🙂</span></div>
+        <div class="signing">
+          <div class="signing-dots"><i></i><i></i><i></i></div>
+          <p>Entrando…</p>
+          <button type="button" id="cancelSignin" class="link">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="login-fields">
+        <label class="field reg-only">
+          <span>Nome de exibição:</span>
+          <input id="lfName" type="text" maxlength="80" autocomplete="nickname" placeholder="Como seus amigos vão te ver">
+        </label>
+        <label class="field">
+          <span>Endereço de e-mail:</span>
+          <input id="lfEmail" type="email" maxlength="120" autocomplete="username" placeholder="exemplo@hotmail.com" required>
+        </label>
+        <label class="field">
+          <span>Senha:</span>
+          <input id="lfPass" type="password" maxlength="200" autocomplete="current-password" placeholder="••••••••" required>
+        </label>
+        <div id="senhaForca" class="senha-forca reg-only" aria-live="polite" hidden>
+          <div class="sf-barra"><i></i><i></i><i></i><i></i></div>
+          <span class="sf-rotulo"></span>
+          <ul class="sf-regras"></ul>
+        </div>
+        <label class="field linha-status">
+          <span>Entrar como:</span>
+          <select id="lfStatus">
+            <option value="online">🟢 Disponível</option>
+            <option value="busy">🔴 Ocupado</option>
+            <option value="away">🟠 Ausente</option>
+            <option value="invisible">⚪ Aparecer offline</option>
+          </select>
+        </label>
+        <label class="field reg-only">
+          <span>Data de nascimento:</span>
+          <input id="lfBirth" type="date" autocomplete="bday" max="2100-12-31">
+          <small class="hint">Quem tem até 16 anos precisa de um responsável vinculado (ECA Digital).</small>
+        </label>
+        <div class="termos-box reg-only">
+          <label class="check"><input id="lfTerms" type="checkbox"> <span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a></span></label>
+          <button type="button" class="link" id="lkLerTermos">Ler os termos aqui (2 min)</button>
+        </div>
+        <label class="check"><input id="lfRemember" type="checkbox" checked> Lembrar de mim e entrar automaticamente</label>
+        <label class="check app-only login-only"><input id="lfLembrarEmail" type="checkbox"> Lembrar-me</label>
+        <label class="check app-only login-only"><input id="lfLembrarSenha" type="checkbox"> Lembrar minha senha</label>
+        <label class="check app-only login-only"><input id="lfAuto" type="checkbox"> Entrar automaticamente</label>
+        <p id="loginErr" class="login-err" role="alert"></p>
+        <button id="loginBtn" class="btn primary big" type="submit">Entrar</button>
+        <div id="googleWrap" class="google-wrap" hidden>
+          <div class="ou"><span>ou</span></div>
+          <button type="button" id="googleBtn" class="btn big google-btn">
+            <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            <span>Entrar com o Google</span>
+          </button>
+        </div>
+        <nav class="login-links">
+          <button type="button" class="link login-only" id="lkEsqueci">Esqueceu sua senha?</button>
+          <button type="button" class="link login-only" id="lkCriar">Criar uma conta no MSN 2026</button>
+          <button type="button" class="link reg-only" id="lkJaTenho">Já tenho uma conta</button>
+          <a class="link" href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>
+        </nav>
+        <p class="login-switch">
+          <span class="login-only">Não tem uma conta? <button type="button" class="link" id="toReg">Criar conta</button></span>
+          <span class="reg-only">Já tem uma conta? <button type="button" class="link" id="toLogin">Entrar</button></span>
+        </p>
+      </div>
+    </form>
+    <p class="login-online" id="loginOnline" hidden></p>
+    <p class="login-foot"><a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="/termos.html" target="_blank" rel="noopener">Termos</a> · <a href="/seguranca.html" target="_blank" rel="noopener">Segurança de menores</a> · <a href="/denuncia.html" target="_blank" rel="noopener">Denunciar</a></p>
+  </section>
+
+  <!-- Área de trabalho -->
+  <section id="desktop" class="screen hidden">
+    <div id="windows"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="connBanner" class="hidden">Conexão perdida. Tentando reconectar…</div>
+    <nav id="taskbar" class="glass">
+      <button id="tbStart" class="tb-start" title="Lista de contatos"><img src="logo.svg" alt=""><span>MSN</span></button>
+      <div id="tbConvs" class="tb-convs"></div>
+      <div class="tb-tray">
+        <span id="tbConn" class="conn-dot" title="Conectado"></span>
+        <span id="tbClock" class="tb-clock"></span>
+      </div>
+    </nav>
+  </section>
+
+  <div id="winkLayer" aria-hidden="true"></div>
+  <div id="overlay" class="hidden"></div>
+  <div id="menu" class="ctx glass hidden" role="menu"></div>
+  <div id="dropHint" class="hidden"><div>Solte para enviar 📎</div></div>
+
+  <script src="senha.js"></script>
+  <script src="icones.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
