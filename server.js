@@ -56,7 +56,24 @@ const STUN_DOMINIO = /^stuns?:[a-z0-9.-]+(:\d+)?$/i.test(process.env.STUN_DOMINI
 // Endereço que vai no convite para os amigos (ex.: https://msn.seudominio.com.br). Sem ele, o app usa o endereço que ele mesmo abriu.
 const URL_PUBLICA = /^https?:\/\/[^\s"'<>]+$/.test((process.env.URL_PUBLICA || '').trim()) ? process.env.URL_PUBLICA.trim().replace(/\/+$/, '') : '';
 const TURN = process.env.TURN_URL ? { urls: process.env.TURN_URL.split(',').map(s => s.trim()), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' } : null;
-function iceFor(host) {
+// Retransmissão própria (TURN, ex.: coturn com use-auth-secret): credencial temporária por pessoa (24 h).
+// Usada nas chamadas/arquivos com quem não é contato (e por quem liga o "modo privado"): ninguém vê o IP de ninguém.
+const TURN_SECRET = (process.env.TURN_SECRET || '').trim();
+const TURN_URLS = (process.env.TURN_URL || '').split(',').map(x => x.trim()).filter(x => /^turns?:[^\s"'<>]+$/i.test(x));
+const temTurn = () => !!(TURN_URLS.length && (TURN_SECRET || TURN));
+function turnPara(email) {
+  if (!TURN_SECRET || !TURN_URLS.length) return TURN;
+  const username = `${Math.floor(Date.now() / 1000) + 86400}:${crypto.createHash('sha256').update(String(email || '')).digest('hex').slice(0, 12)}`;
+  return { urls: TURN_URLS, username, credential: crypto.createHmac('sha1', TURN_SECRET).update(username).digest('base64') };
+}
+// Precisa esconder os IPs nesta sala? Canal de voz de servidor: sempre. Conversa: só se todo mundo é contato de todo mundo é que vai direto.
+function salaPrecisaRelay(room) {
+  if (!temTurn()) return false;
+  if (!room.startsWith('conv:')) return true;
+  const ms = convMembers(room.slice(5)) || [];
+  return ms.some(a => ms.some(b => a !== b && !(db.users[a]?.contacts[b] && db.users[b]?.contacts[a])));
+}
+function iceFor(host, email) {
   const list = [];
   // Acessando pelo IP (rede local ou app antigo), o STUN próprio fica no mesmo IP. Pelo domínio (túnel
   // da Cloudflare), usar o STUN próprio entregaria o IP de casa para quem abre o site: usa o da Cloudflare.
@@ -66,7 +83,8 @@ function iceFor(host) {
   else if (PUBLIC_HOST && STUN_PORT) list.push({ urls: [`stun:${PUBLIC_HOST}:${STUN_PORT}`] });
   else if (pedido) list.push({ urls: [STUN_DOMINIO] });
   if (process.env.STUN_PUBLICO === '1') list.push({ urls: ['stun:stun.l.google.com:19302'] });
-  if (TURN) list.push(TURN);
+  const turn = turnPara(email);
+  if (turn) list.push(turn);
   return list;
 }
 const PUBLIC = path.join(ROOT, 'public');
@@ -111,7 +129,7 @@ process.on('SIGTERM', () => { saveNow(); process.exit(0); });
 /* ---------------------------------------------------------------- utils */
 const uid = (n = 12) => crypto.randomBytes(n).toString('base64url');
 const normEmail = e => String(e || '').trim().toLowerCase();
-const validEmail = e => /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e) && e.length <= 120;
+const validEmail = e => /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e) && e.length <= 120 && !/\.invalid$/.test(e);
 const clip = (s, n) => String(s ?? '').slice(0, n);
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 64).toString('hex');
 
@@ -239,16 +257,101 @@ function memberView(viewer, m) {
 const listContacts = email => Object.keys(db.users[email].contacts).map(c => contactView(email, c)).filter(Boolean);
 const listRequests = email => db.users[email].requests.filter(r => db.users[r]).map(r => ({ email: r, name: db.users[r].name, avatar: db.users[r].avatar, accent: db.users[r].accent }));
 
+/* ------------------------------------------------ privacidade do e-mail
+   O e-mail de alguém só chega a quem é contato dessa pessoa (aceito dos dois lados, ou adicionado
+   digitando o próprio e-mail). Para o resto (gente do mesmo grupo ou servidor, pedidos de amizade,
+   responsável de outra conta) vai um apelido fixo e opaco "<hex>@oculto.invalid", que o servidor
+   traduz de volta quando volta num pedido (adicionar, convidar, denunciar…). Moderadores veem tudo. */
+const OCULTO = '@oculto.invalid';
+const SEGREDO_APELIDO = (() => {
+  const arq = path.join(DATA, 'apelidos.key');
+  try { const k = fs.readFileSync(arq, 'utf8').trim(); if (k.length >= 32) return k; } catch { /* cria abaixo */ }
+  const k = crypto.randomBytes(32).toString('hex');
+  try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(arq, k + '\n', { mode: 0o600 }); } catch { /* só em memória */ }
+  return k;
+})();
+const apelidoPorEmail = new Map();
+const emailPorApelido = new Map();
+function apelidoDe(email) {
+  let a = apelidoPorEmail.get(email);
+  if (!a) {
+    a = crypto.createHmac('sha256', SEGREDO_APELIDO).update(email).digest('hex').slice(0, 20) + OCULTO;
+    apelidoPorEmail.set(email, a);
+    emailPorApelido.set(a, email);
+  }
+  return a;
+}
+const temUsuario = e => Object.prototype.hasOwnProperty.call(db.users, e);
+function podeVerEmail(viewer, alvo) {
+  if (viewer === alvo) return true;
+  const v = db.users[viewer];
+  if (!v) return false;
+  if (gov.isAdmin(v)) return true;
+  const c = v.contacts[alvo];
+  if (c && (c.porEmail || db.users[alvo]?.contacts[viewer])) return true;
+  // Supervisão familiar (ECA Digital): responsável e menor se veem; o responsável vê com quem o menor fala.
+  const a = db.users[alvo];
+  if (a?.guardian === viewer || v.guardian === alvo) return true;
+  for (const w of v.wards || []) {
+    const ward = db.users[w];
+    if (!ward || ward.guardian !== viewer) continue;
+    if (ward.contacts[alvo] || ward.requests?.includes(alvo) || db.approvals?.some(x => x.ward === w && x.other === alvo)) return true;
+  }
+  return false;
+}
+// Campos que guardam o e-mail de quem já apagou a conta (mensagens de sistema antigas): também viram apelido.
+const CAMPOS_EMAIL = new Set(['email', 'from', 'who', 'owner', 'by', 'author', 'guardian', 'ward']);
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
+function ocultaStr(viewer, s, campo) {
+  if (s.length > 330 || !s.includes('@')) return s;
+  if (temUsuario(s)) return podeVerEmail(viewer, s) ? s : apelidoDe(s);
+  if (s.startsWith('dm:')) {
+    const p = s.slice(3).split('|');
+    if (p.length === 2 && p.every(temUsuario)) return 'dm:' + p.map(e => ocultaStr(viewer, e)).sort().join('|');
+    return s;
+  }
+  if (campo && CAMPOS_EMAIL.has(campo) && EMAIL_RE.test(s) && !s.endsWith(OCULTO) && !gov.isAdmin(db.users[viewer])) return apelidoDe(s);
+  return s;
+}
+function ocultar(viewer, x, campo) {
+  if (typeof x === 'string') return ocultaStr(viewer, x, campo);
+  if (Array.isArray(x)) return x.map(v => ocultar(viewer, v, campo));
+  if (x && typeof x === 'object') {
+    const o = {};
+    for (const [k, v] of Object.entries(x)) o[ocultaStr(viewer, k)] = ocultar(viewer, v, k);
+    return o;
+  }
+  return x;
+}
+// O que chega do app: troca os apelidos pelos e-mails de verdade.
+let chegouApelido = false;
+function revelaStr(s) {
+  if (s.length > 330 || !s.includes(OCULTO)) return s;
+  const e = emailPorApelido.get(s.toLowerCase());
+  if (e) { chegouApelido = true; return e; }
+  if (s.startsWith('dm:')) {
+    const p = s.slice(3).split('|').map(revelaStr);
+    if (p.length === 2) return 'dm:' + p.sort().join('|');
+  }
+  return s;
+}
+function revelar(x) {
+  if (typeof x === 'string') return revelaStr(x);
+  if (Array.isArray(x)) return x.map(revelar);
+  if (x && typeof x === 'object') { for (const k of Object.keys(x)) x[k] = revelar(x[k]); return x; }
+  return x;
+}
+
 function wsSend(ws, obj) {
   if (!ws || ws.readyState !== 1) return;
   // Quem não consegue receber (rede travada ou de propósito) não pode encher a memória do servidor.
   if (ws.bufferedAmount > 16 * 1024 * 1024) return ws.terminate();
-  ws.send(JSON.stringify(obj));
+  ws.send(JSON.stringify(ws.user ? ocultar(ws.user.email, obj) : obj));
 }
 function sendTo(email, obj) {
   const o = online.get(email);
   if (!o) return;
-  const s = JSON.stringify(obj);
+  const s = JSON.stringify(ocultar(email, obj));
   for (const ws of o.sockets) if (ws.readyState === 1) ws.send(s);
 }
 function serverMates(email) {
@@ -470,6 +573,8 @@ const handlers = {
     const bruto = String(d.email || '').trim();
     let e = normEmail(bruto);
     const porCodigo = !bruto.includes('@');
+    // Digitou o e-mail de verdade (já sabia): pode ver o e-mail mesmo antes de a pessoa aceitar.
+    const sabiaEmail = !porCodigo && !chegouApelido;
     if (porCodigo) {
       const m = bruto.toLowerCase().replace(/\s+/g, '').match(/^([a-z0-9_.]{2,16})#(\d{4})$/);
       if (!m) return wsSend(ws, { t: 'err', text: 'Digite o e-mail ou o código da pessoa, no formato nick#1234.' });
@@ -486,7 +591,7 @@ const handlers = {
     // ECA Digital, Arts. 17-18: contas supervisionadas só fazem contato novo com autorização do responsável.
     if (gov.needsApproval(u, e)) return gov.askApproval(u, e, 'out', d.group, ws);
     if (!t.contacts[u.email] && gov.needsApproval(t, u.email)) return gov.askApproval(t, u.email, 'in', d.group, ws);
-    addContactCore(u, e, d.group, ws);
+    addContactCore(u, e, d.group, ws, sabiaEmail);
   },
 
   // Troca o nick do código (o número fica, a não ser que o novo já esteja em uso).
@@ -509,7 +614,7 @@ const handlers = {
     }
     save();
     pushContacts(u.email);
-    pushOneContact(e, u.email);
+    if (db.users[e]?.contacts[u.email]) pushContacts(e);
   },
 
   remove(u, d) {
@@ -518,7 +623,7 @@ const handlers = {
     delete u.contacts[e];
     save();
     pushContacts(u.email);
-    pushOneContact(e, u.email);
+    if (db.users[e]?.contacts[u.email]) pushContacts(e);
   },
 
   block(u, d) {
@@ -986,7 +1091,7 @@ const handlers = {
     ws.room = room;
     const meta = roomMeta.get(room);
     meta.peak = Math.max(meta.peak, new Set([...r.values()].map(p => p.email)).size);
-    wsSend(ws, { t: 'callJoined', room, self: ws.peerId, peers: others, ice: iceFor(ws.host) });
+    wsSend(ws, { t: 'callJoined', room, self: ws.peerId, peers: others, ice: iceFor(ws.host, u.email), relay: salaPrecisaRelay(room) });
     for (const o of others) wsSend(peers.get(o.peerId), { t: 'callPeer', room, peer: part });
     broadcastRoster(room);
     if (isNew && room.startsWith('conv:')) {
@@ -1134,11 +1239,11 @@ function activeCallsFor(email) {
 /* ------------------------------------------- funções compartilhadas */
 const MAX_P2P_FILE = 4 * 1024 * 1024 * 1024;
 
-function addContactCore(u, e, groupId, ws) {
+function addContactCore(u, e, groupId, ws, porEmail = false) {
   const t = db.users[e];
   if (!t || u.contacts[e]) return;
   const group = u.groups.find(g => g.id === groupId)?.id || u.defaultGroup || u.groups[0]?.id;
-  u.contacts[e] = { group, blocked: false };
+  u.contacts[e] = porEmail ? { group, blocked: false, porEmail: true } : { group, blocked: false };
   u.requests = u.requests.filter(r => r !== e);
   if (!t.contacts[u.email] && !t.requests.includes(u.email)) {
     t.requests.push(u.email);
@@ -1591,7 +1696,7 @@ async function api(req, res, url) {
     if (!u) return json(res, 401, { error: 'Sessão inválida.' });
     const origin = `${req.headers['x-forwarded-proto'] && TRUST_PROXY ? req.headers['x-forwarded-proto'] : req.socket.encrypted ? 'https' : 'http'}://${req.headers.host}`;
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="meus-dados-msn2026.json"', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify(gov.exportData(u, origin, chaveArquivos(token)), null, 2));
+    return res.end(JSON.stringify(ocultar(u.email, gov.exportData(u, origin, chaveArquivos(token))), null, 2));
   }
 
   if (route === '/api/me/excluir' && req.method === 'POST') {
@@ -1696,16 +1801,18 @@ function serveStatic(req, res, url) {
 
 // O app de Windows para os amigos baixarem (link do convite). Basta copiar o MSN2026.exe
 // para a pasta "downloads" ao lado do servidor.
-function serveDownload(req, res) {
-  const p = path.join(DOWNLOADS, 'MSN2026.exe');
+// O app de Mac é o MSN2026-Mac.zip na mesma pasta (/baixar/mac).
+function serveDownload(req, res, mac = false) {
+  const nome = mac ? 'MSN2026-Mac.zip' : 'MSN2026.exe';
+  const p = path.join(DOWNLOADS, nome);
   fs.stat(p, (err, st) => {
     if (err || !st.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('O app de Windows ainda não foi colocado neste servidor. Peça o MSN2026.exe para quem te convidou.');
+      return res.end(`O app de ${mac ? 'Mac' : 'Windows'} ainda não foi colocado neste servidor. Peça o ${nome} para quem te convidou.`);
     }
     res.writeHead(200, {
-      'Content-Type': 'application/vnd.microsoft.portable-executable', 'Content-Length': st.size,
-      'Content-Disposition': 'attachment; filename="MSN2026.exe"', 'Cache-Control': 'no-cache',
+      'Content-Type': mac ? 'application/zip' : 'application/vnd.microsoft.portable-executable', 'Content-Length': st.size,
+      'Content-Disposition': `attachment; filename="${nome}"`, 'Cache-Control': 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(p).pipe(res);
@@ -1760,6 +1867,7 @@ function serveConvite(req, res, url) {
   const codigo = `${nick}#${m[2]}`;
   const base = URL_PUBLICA || '';
   const temExe = fs.existsSync(path.join(DOWNLOADS, 'MSN2026.exe'));
+  const temMac = fs.existsSync(path.join(DOWNLOADS, 'MSN2026-Mac.zip'));
   const exeInfo = temExe ? versaoDoApp() : null;
   const e = escHtml;
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1795,6 +1903,9 @@ ${temExe ? `<a class="b p" href="/baixar">⬇️ Baixar para Windows <small>(1,4
 <ol><li>No navegador (“não é baixado com frequência”): clique em <b>…</b> → <b>Manter</b>.</li>
 <li>No Windows (“O Windows protegeu o computador”): <b>Mais informações</b> → <b>Executar assim mesmo</b>.</li></ol>
 ${exeInfo?.sha256 ? `<p>Código de verificação (SHA-256) desta versão: <code>${e(exeInfo.sha256)}</code></p>` : ''}</details>` : ''}
+${temMac ? `<a class="b${temExe ? '' : ' p'}" href="/baixar/mac">⬇️ Baixar para Mac <small>(1 MB, Apple Silicon e Intel)</small></a>
+<details class="av"><summary>O Mac disse que não pode abrir?</summary>
+<p style="margin-top:6px">É porque o app não tem assinatura paga da Apple. Abra o zip, arraste o <b>MSN 2026</b> para Aplicativos e tente abrir uma vez. Depois vá em <b>Ajustes do Sistema → Privacidade e Segurança</b> e clique em <b>Abrir Mesmo Assim</b>.</p></details>` : ''}
 <a class="b${temExe ? '' : ' p'}" href="/#amigo=${encodeURIComponent(codigo)}">🌐 Abrir no navegador ou celular</a>
 <p class="pe"><a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos de Uso</a></p>
 </main></body></html>`;
@@ -1835,6 +1946,7 @@ async function handler(req, res) {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname.startsWith('/files/')) return serveFile(req, res, url);
     if (url.pathname === '/baixar' || url.pathname === '/baixar/MSN2026.exe') return serveDownload(req, res);
+    if (url.pathname === '/baixar/mac' || url.pathname === '/baixar/MSN2026-Mac.zip') return serveDownload(req, res, true);
     if (url.pathname.startsWith('/c/')) return serveConvite(req, res, url);
     return serveStatic(req, res, url);
   } catch (e) {
@@ -1856,6 +1968,9 @@ function attachWs(srv) {
   wss.on('connection', onConnection);
   wssList.push(wss);
 }
+
+// Credenciais da retransmissão valem 24 h: quem fica conectado dias seguidos recebe novas a cada 6 h.
+setInterval(() => { for (const [email, o] of online) for (const ws of o.sockets) wsSend(ws, { t: 'ice', ice: iceFor(ws.host, email) }); }, 6 * 3600 * 1000).unref();
 
 function onConnection(ws, req) {
   ws.host = req?.headers?.host || '';
@@ -1910,7 +2025,7 @@ function onConnection(ws, req) {
       wsSend(ws, {
         t: 'hello', me: meView(u), contacts: listContacts(u.email), requests: listRequests(u.email), unread: u.unread,
         gifs: !!GIPHY_KEY, servers: listServers(u.email), calls: activeCallsFor(u.email), peerId: ws.peerId,
-        https: HTTPS_PORT || 0, ice: iceFor(ws.host), needTerms: u.terms?.version !== gov.CONFIG.termosVersao,
+        https: HTTPS_PORT || 0, ice: iceFor(ws.host, u.email), relay: temTurn(), needTerms: u.terms?.version !== gov.CONFIG.termosVersao,
         info: { contato: gov.CONFIG.contato, controlador: gov.CONFIG.controlador }, versaoWeb: versaoWeb(),
         stats: estatisticas(), fk: ws.fk,
       });
@@ -1922,6 +2037,8 @@ function onConnection(ws, req) {
     // em lookups como u.contacts[email]) e só handlers declarados podem ser chamados.
     if (!Object.prototype.hasOwnProperty.call(handlers, d.t)) return;
     for (const v of Object.values(d)) if (typeof v === 'string' && /^(__proto__|constructor|prototype)$/.test(v)) return;
+    chegouApelido = false;
+    revelar(d);
     try { handlers[d.t](user, d, ws); } catch (e) { console.error('handler', d.t, e); }
   });
 
@@ -2048,7 +2165,7 @@ async function start() {
   }
   if (httpsOk) console.log('    Na primeira vez o navegador avisa que o site "não é seguro": clique em Avançado → Continuar.');
   if (!GIPHY_KEY) console.log('\n  (Busca de GIFs desativada — defina GIPHY_API_KEY no .env para ativar)');
-  console.log(`  → Chamadas e arquivos: P2P direto entre as pessoas · STUN próprio na porta UDP ${STUN_PORT}${TURN ? ' · TURN configurado' : ''}`);
+  console.log(`  → Chamadas e arquivos: P2P direto entre as pessoas · ${STUN_PORT ? `STUN próprio na porta UDP ${STUN_PORT}` : `STUN ${STUN_DOMINIO}`}${temTurn() ? ' · retransmissão (TURN) para esconder o IP de quem não é contato' : ''}`);
   if (PUBLIC_HOST) console.log(`  → Endereço público: ${PUBLIC_HOST}`);
   if (!gov.CONFIG.contato) console.log('  (LGPD: defina CONTATO_PRIVACIDADE no .env — é o canal obrigatório com os titulares)');
   if (!gov.CONFIG.admins.size) console.log('  (Moderação: defina ADMIN_EMAILS no .env para alguém poder analisar denúncias)');

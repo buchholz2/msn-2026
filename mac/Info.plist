@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>MSN 2026</string>
+  <key>CFBundleDisplayName</key><string>MSN 2026</string>
+  <key>CFBundleIdentifier</key><string>io.github.msn2026.app</string>
+  <key>CFBundleExecutable</key><string>MSN2026</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>__VERSAO_CURTA__</string>
+  <key>CFBundleVersion</key><string>__VERSAO__</string>
+  <key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
+  <key>LSMinimumSystemVersion</key><string>12.3</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.social-networking</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Projeto independente, sem vínculo com a Microsoft. Licença PolyForm Noncommercial 1.0.0.</string>
+  <key>NSCameraUsageDescription</key><string>Para as chamadas de vídeo com seus amigos.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Para as chamadas de voz e os clipes de voz.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Para mostrar no "Ouvindo agora" a música que está tocando no Música ou no Spotify (só se você ligar essa opção).</string>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict>
+</plist>

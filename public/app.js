@@ -1227,7 +1227,7 @@ function contactRow(c) {
   const sub = c.music ? `<div class="cp music">🎵 ${esc(c.music)}</div>` : c.pm ? `<div class="cp">${nameHtml(c.pm)}</div>` : '';
   const stLabel = c.pending ? ' <em>(pendente)</em>' : st !== 'online' && st !== 'offline' ? ` <em>(${STATUS[st]})</em>` : '';
   const unread = naoLidasDe(c.email);
-  return `<li class="contact ${st === 'offline' ? 'offline' : ''} ${c.blocked ? 'blocked' : ''}" data-email="${esc(c.email)}" tabindex="0" title="${esc(c.email)}">
+  return `<li class="contact ${st === 'offline' ? 'offline' : ''} ${c.blocked ? 'blocked' : ''}" data-email="${esc(c.email)}" tabindex="0" title="${esc(emailVisivel(c.email))}">
     ${dpHtml({ ...c, status: st }, 'sm')}
     <div class="ci"><div class="cn">${nameHtml(c.name)}${stLabel}</div>${sub}</div>
     ${bolinhaNaoLidas(unread)}
@@ -1347,6 +1347,7 @@ function mainMenu(el) {
     ...(isInstalled() ? [] : [{ label: 'Instalar como aplicativo…', icon: '📲', action: installApp }]),
     { label: 'Dispositivos de áudio e vídeo…', icon: '🎙️', action: deviceModal },
     { label: 'Privacidade e meus dados…', icon: '🔒', action: privacyModal },
+    ...(relayDisponivel ? [{ label: 'Esconder meu IP em todas as chamadas e arquivos', icon: '🕶️', checked: ipPrivado(), action: () => { LS.set('ipPrivado', !ipPrivado()); toast({ icon: '🕶️', title: 'Modo privado', text: ipPrivado() ? 'Chamadas e arquivos vão passar pelo servidor do MSN: ninguém vê o seu IP (pode ficar um pouco mais lento).' : 'Com contatos, chamadas e arquivos voltam a ir direto (mais rápido). Com quem não é contato, o IP continua escondido.' }); } }] : []),
     ...(me.minor ? [] : [{ label: 'Supervisão familiar…', icon: '👪', action: supervisionModal }]),
     ...(me.admin ? [{ label: `Moderação${modOpenCount ? ` (${modOpenCount})` : ''}…`, icon: '🛡️', action: moderationModal }] : []),
     ...(me.adminPending ? [{ label: 'Ativar moderação…', icon: '🛡️', action: async () => { const code = await promptModal({ title: '🛡️ Ativar moderação', sub: 'Digite o código que aparece no terminal do servidor (ou no arquivo data/codigo-moderacao.txt).', label: 'Código de ativação', max: 12, ok: 'Ativar' }); if (code) send({ t: 'adminActivate', code }); } }] : []),
@@ -1965,7 +1966,7 @@ function refreshChrome(cv) {
   } else {
     const st = first.blocked ? 'offline' : first.status;
     title = `${dpHtml(first, 'xs')} <span>${nameHtml(first.name)} — Conversa</span>`;
-    to = `${nameHtml(first.name)} <small>(${STATUS[st] || 'Offline'}) &lt;${esc(first.email)}&gt;</small>`;
+    to = `${nameHtml(first.name)} <small>(${STATUS[st] || 'Offline'}) ${emailVisivel(first.email) ? `&lt;${esc(first.email)}&gt;` : ''}</small>`;
     pm = first.music ? `🎵 ${esc(first.music)}` : first.pm ? nameHtml(first.pm) : '';
     aplicarCena($('.chat-head', win), first.accent);
     const c = contacts.get(first.email);
@@ -4436,7 +4437,7 @@ function closePeer(p) {
 function addPeer(info, initiator) {
   const existing = Call.peers.get(info.peerId);
   if (existing) { existing.info = { ...existing.info, ...info }; return existing; }
-  const pc = new RTCPeerConnection({ iceServers: Call.ice });
+  const pc = new RTCPeerConnection({ iceServers: Call.ice, iceTransportPolicy: usarRelay(Call.relay, Call.ice) ? 'relay' : 'all' });
   const peer = { info, pc, polite: String(Call.selfId) < String(info.peerId), makingOffer: false, ignoreOffer: false, tracks: {}, audio: {} };
   Call.peers.set(info.peerId, peer);
   const to = info.peerId;
@@ -5437,10 +5438,13 @@ function channelMsg(id, m) {
 
 /* ------------------------------------------------ handlers novos */
 Object.assign(H, {
+  // Credenciais novas da retransmissão (o servidor manda a cada 6 h).
+  ice(d) { iceServers = d.ice || []; relayDisponivel = temTurnEm(iceServers); },
   callJoined(d) {
     if (d.room !== Call.room) { send({ t: 'callLeave' }); return; }
     Call.selfId = d.self;
     Call.ice = d.ice || [];
+    Call.relay = !!d.relay;
     for (const p of d.peers) addPeer(p, true);
     sendCallState();
     renderCallUi();
@@ -5567,9 +5571,17 @@ if ('serviceWorker' in navigator && isSecureContext) {
    Centro de privacidade, aceite dos termos, avisos da moderação e denúncias.  */
 let myPeerId = null;
 let iceServers = [];
+// Retransmissão (TURN) do servidor: com quem não é contato (o servidor avisa) ou no "modo privado",
+// chamadas e arquivos passam por ela e ninguém fica sabendo o IP de ninguém.
+let relayDisponivel = false;
+const ipPrivado = () => LS.get('ipPrivado', false);
+const temTurnEm = lista => (lista || []).some(x => [].concat(x.urls || []).some(u => /^turns?:/i.test(u)));
+const usarRelay = (precisa, lista) => (precisa || ipPrivado()) && temTurnEm(lista);
 let serverInfo = null;
 const shownNotices = new Set();
 const isDesktopApp = () => !!window.chrome?.webview;
+// Quem não é contato chega com um apelido no lugar do e-mail (o servidor esconde): esse não se mostra.
+function emailVisivel(e) { return e && !String(e).endsWith('@oculto.invalid') ? e : ''; }
 function desktopPost(msg) { try { window.chrome.webview.postMessage(msg); } catch { /* fora do app */ } }
 
 async function loadServerInfo() {
@@ -5583,6 +5595,7 @@ async function loadServerInfo() {
   H.hello = d => {
     myPeerId = d.peerId;
     iceServers = d.ice || [];
+    relayDisponivel = !!d.relay && temTurnEm(iceServers);
     hello(d);
     loadServerInfo();
     afterMe();
@@ -5859,7 +5872,7 @@ function renderWards() {
       </div>
       ${w.approvals.length ? `<h4>Aguardando sua autorização</h4>${w.approvals.map(a => `<div class="inv-row"><span>${a.dir === 'out' ? 'Quer adicionar' : 'Quer falar com ele(a)'}: <b>${nameHtml(a.name)}</b> ${a.adult ? '<span class="tag adult">adulto</span>' : '<span class="tag">menor</span>'} <span class="muted">${esc(a.other)}</span></span><button class="btn primary" data-appr="${esc(a.id)}" data-ok="1">Autorizar</button><button class="btn" data-appr="${esc(a.id)}" data-ok="0">Recusar</button></div>`).join('')}` : ''}
       <h4>Contatos (${w.contacts.length})</h4>
-      ${w.contacts.length ? w.contacts.map(c => `<div class="inv-row"><span>${nameHtml(c.name)} ${c.adult ? '<span class="tag adult">adulto</span>' : '<span class="tag">menor</span>'} <span class="muted">${esc(c.email)}</span></span><button class="btn" data-rmc="${esc(c.email)}">Remover</button></div>`).join('') : '<p class="muted">Nenhum contato.</p>'}
+      ${w.contacts.length ? w.contacts.map(c => `<div class="inv-row"><span>${nameHtml(c.name)} ${c.adult ? '<span class="tag adult">adulto</span>' : '<span class="tag">menor</span>'} <span class="muted">${esc(emailVisivel(c.email))}</span></span><button class="btn" data-rmc="${esc(c.email)}">Remover</button></div>`).join('') : '<p class="muted">Nenhum contato.</p>'}
       <h4>Servidores (${w.servers.length})</h4>
       ${w.servers.length ? w.servers.map(s => `<div class="inv-row"><span>🌐 ${esc(s.name)}</span><button class="btn" data-rms="${esc(s.id)}">Tirar do servidor</button></div>`).join('') : '<p class="muted">Nenhum servidor.</p>'}
       <div class="row" style="margin-top:10px">${w.age > 16 ? '<button class="btn" data-unlink="1">Desvincular (já tem 17)</button>' : ''}<button class="btn danger" data-delw="1">Excluir a conta…</button></div>
@@ -5990,7 +6003,8 @@ function p2pCardHtml(cv, m) {
 
 function ftSessionKey(id, peer) { return `${id}:${peer}`; }
 function ftNewPc(id, peer, conv) {
-  const pc = new RTCPeerConnection({ iceServers });
+  // Arquivo em grupo/canal (pode ser gente que não é contato): passa pela retransmissão, sem mostrar o IP.
+  const pc = new RTCPeerConnection({ iceServers, iceTransportPolicy: usarRelay(!String(conv).startsWith('dm:'), iceServers) ? 'relay' : 'all' });
   pc.onicecandidate = e => { if (e.candidate) send({ t: 'ft', to: peer, conv, data: { type: 'ice', id, candidate: e.candidate } }); };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'failed') {
@@ -6477,7 +6491,7 @@ function contactRowCompacto(c) {
   const n = naoLidasDe(c.email);
   const extra = c.music ? `🎵 ${esc(c.music)}` : c.pm ? nameHtml(c.pm) : '';
   const stLabel = c.pending ? ' (pendente)' : st !== 'online' && st !== 'offline' ? ` (${STATUS[st]})` : '';
-  return `<li class="contact compacto ${st === 'offline' ? 'offline' : ''} ${c.blocked ? 'blocked' : ''}" data-email="${esc(c.email)}" tabindex="0" title="${esc(c.name)} <${esc(c.email)}>">
+  return `<li class="contact compacto ${st === 'offline' ? 'offline' : ''} ${c.blocked ? 'blocked' : ''}" data-email="${esc(c.email)}" tabindex="0" title="${esc(nomeLimpo(c.name))}${emailVisivel(c.email) ? ` <${esc(c.email)}>` : ''}">
     <span class="buddy st-${stClass(st)}"></span><span class="linha"><span class="cn">${nameHtml(c.name)}${esc(stLabel)}</span>${extra ? `<span class="cp"> - ${extra}</span>` : ''}</span>${bolinhaNaoLidas(n)}</li>`;
 }
 

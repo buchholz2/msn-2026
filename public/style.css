@@ -1193,6 +1193,9 @@ button.dp:hover { transform: scale(1.03); }
 #bordas [data-lado="ne"] { right: 0; top: 0; width: 8px; height: 8px; cursor: nesw-resize; }
 #bordas [data-lado="sw"] { left: 0; bottom: 0; width: 8px; height: 8px; cursor: nesw-resize; }
 #bordas [data-lado="se"] { right: 0; bottom: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+/* App de Mac: os botões de janela são os do próprio macOS (o "semáforo", à esquerda) e ele redimensiona pelas bordas */
+.plat-mac.modo-app #barraTitulo { padding-left: 82px; }
+.plat-mac .bt-botoes, .plat-mac #bordas { display: none !important; }
 .modo-app #login { top: 38px; }
 .modo-app .window { inset: 38px 0 0 0 !important; }
 .vista-completa.modo-lista #novidades { top: 38px; }

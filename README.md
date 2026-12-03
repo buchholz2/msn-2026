@@ -8,16 +8,17 @@
 Lista de contatos, janelas de conversa, chamar atenção que sacode a tela, winks, nick colorido…
 e agora chamadas de voz e vídeo em grupo, compartilhamento de tela e servidores com canais.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0%20(teste)-3b82f6)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1%20(teste)-3b82f6)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0ea5e9)
+![Mac](https://img.shields.io/badge/macOS-12.3%2B-111827)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-n%C3%A3o%20comercial-8b5cf6)
 
-[**⬇️ Baixar o MSN 2026 para Windows**](../../releases/latest)
+[**⬇️ Baixar para Windows**](../../releases/latest) · [**⬇️ Baixar para Mac**](../../releases/latest)
 
 </div>
 
 > [!IMPORTANT]
-> **Versão 1.0 — fase de testes.** O servidor de testes fica aberto **temporariamente**, só para a galera experimentar.
+> **Versão 1.1 — fase de testes.** O servidor de testes fica aberto **temporariamente**, só para a galera experimentar.
 > Ele pode sair do ar, ficar lento ou ter os dados apagados a qualquer momento. Não use para nada importante.
 
 <p align="center">
@@ -30,11 +31,19 @@ e agora chamadas de voz e vídeo em grupo, compartilhamento de tela e servidores
 
 ## ⬇️ Como testar
 
+### Windows
 1. Baixe o **`MSN2026.exe`** na página de [Releases](../../releases/latest).
 2. Dê dois cliques. **Não instala nada**: o app guarda tudo numa pasta `MSN2026-dados` ao lado do `.exe`. Não quer mais? Apague os dois.
 3. Crie sua conta, adicione os amigos pelo código (`nick#1234`) e pronto.
 
-O `.exe` da Release já vem configurado para o servidor de testes e **se atualiza sozinho** quando sai versão nova.
+### Mac
+1. Baixe o **`MSN2026-Mac.zip`** na página de [Releases](../../releases/latest) e abra o zip.
+2. Arraste o **MSN 2026** para a pasta **Aplicativos**.
+3. Na primeira vez o macOS avisa que não pode verificar o app (ele não tem assinatura paga da Apple). Tente abrir uma vez, depois vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+
+Funciona em Macs com Apple Silicon e com Intel (macOS 12.3 ou mais novo). O app tem ~1 MB porque usa o motor do Safari que já vem no Mac.
+
+Os apps da Release já vêm configurados para o servidor de testes. O de Windows **se atualiza sozinho** quando sai versão nova; nos dois, a interface se atualiza sozinha pelo servidor.
 
 > [!NOTE]
 > O `.exe` não tem assinatura digital paga, então o Windows pode mostrar o aviso do SmartScreen na primeira vez.
@@ -90,6 +99,7 @@ O `.exe` da Release já vem configurado para o servidor de testes e **se atualiz
 | **Servidor** | Node.js puro + WebSocket. Contas, mensagens, sinalização P2P, STUN próprio, LGPD e moderação | `server.js`, `lib/` |
 | **App web** | HTML + JavaScript puro, sem framework. É a mesma interface no navegador, no celular e dentro do `.exe` | `public/` |
 | **App de Windows** | C# (.NET Framework 4.8) + WebView2. Janelas nativas, bandeja, efeitos na tela inteira e atualização automática | `desktop/` |
+| **App de Mac** | Swift (AppKit) + WKWebView. Janelas nativas, Dock, menu na barra de cima, notificações e winks na tela inteira | `mac/` |
 
 ---
 
@@ -124,13 +134,34 @@ O arquivo sai em `dist/MSN2026.exe`, junto com `dist/MSN2026.exe.sig` (a assinat
 > [!IMPORTANT]
 > No primeiro build é criada a sua **chave de assinatura** em `~/.msn2026/assinatura-atualizacao.pem` (fora do repositório). O `.exe` só aceita atualizações assinadas por ela: assim, mesmo que alguém invada o servidor e troque o arquivo, ninguém recebe um `.exe` falso. **Guarde uma cópia dessa chave** e nunca a publique.
 
+### Gerar o app de Mac
+
+Num Mac com as Command Line Tools do Xcode (`xcode-select --install`):
+
+```bash
+bash mac/build.sh --servidor=https://seu-servidor.exemplo.com
+```
+
+Sai em `dist/mac/` (o `.app` e o `MSN2026-Mac.zip`). Copie o zip para a pasta `downloads/` do servidor para ele aparecer em `/baixar/mac` e no convite.
+
+### Esconder o IP nas chamadas (opcional)
+
+Para que chamadas e arquivos com quem **não é contato** não mostrem o IP de ninguém, instale uma retransmissão TURN (por exemplo o [coturn](https://github.com/coturn/coturn)) com `use-auth-secret` e preencha no `.env`:
+
+```
+TURN_SECRET=o-mesmo-static-auth-secret-do-coturn
+TURN_URL=turns:seu-servidor.exemplo.com:443?transport=tcp
+```
+
+O servidor entrega a cada pessoa uma credencial que vale 24 h. Entre contatos as chamadas continuam diretas (não gastam a sua internet). Deixe o coturn ouvindo só no `127.0.0.1`, com `allowed-peer-ip=127.0.0.1` e `no-tcp-relay`, para ele não virar um proxy aberto.
+
 ### Testes
 
 ```bash
 npm test
 ```
 
-Mais de 100 testes de ponta a ponta (contas, menores e supervisão, P2P, moderação, jogos, winks, exportação e exclusão de dados, segurança) num servidor temporário.
+Mais de 140 testes de ponta a ponta (contas, menores e supervisão, P2P, moderação, jogos, winks, exportação e exclusão de dados, segurança) num servidor temporário.
 
 ---
 
@@ -159,6 +190,8 @@ O código é aberto para **estudar, usar, modificar e compartilhar, sem fins com
 ## 🔒 Segurança e privacidade
 
 - **Chamadas e arquivos** vão direto entre as pessoas, criptografados (WebRTC). O servidor só repassa os "bilhetes" para elas se conectarem.
+- **Seu IP fica escondido de quem não é seu contato**: em grupos e canais de voz com desconhecidos, a chamada passa pela retransmissão do servidor (TURN). E dá para ligar o **modo privado** (☰ → Esconder meu IP) para esconder sempre.
+- **Seu e-mail só aparece para os seus contatos.** Quem está no mesmo grupo ou servidor, ou te mandou pedido de amizade, vê só um apelido. Para adicionar alguém, use o código `nick#1234`.
 - **Senha** com scrypt, sessões aleatórias, limite de tentativas por IP e por conta e CSP rígida no app.
 - **Atualizações do `.exe` assinadas** (RSA-3072): o app confere a assinatura antes de instalar qualquer versão nova.
 - **Limites contra abuso**: cotas de envio, proteção contra flood no WebSocket, limite de cadastros, convites e denúncias.
@@ -178,6 +211,7 @@ lib/governanca.js   LGPD, ECA Digital, supervisão familiar, denúncias e modera
 lib/stun.js         STUN próprio (ajuda o P2P a achar o caminho)
 public/             o app (index.html, app.js, style.css) e as páginas públicas
 desktop/            app de Windows (C#, WebView2): janelas, bandeja, efeitos na tela inteira
+mac/                app de Mac (Swift, WKWebView): janelas, Dock, menu na barra de cima, winks
 servidor-mac/       instalação do servidor num Mac (launchd + Caddy)
 scripts/            build do .exe, ícones, logo e testes
 docs/               pesquisa sobre o MSN original e imagens do README

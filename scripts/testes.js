@@ -28,7 +28,7 @@ const fakeGoogle = http.createServer((q, s) => {
 fs.writeFileSync(ENV_FILE, ['ADMIN_EMAILS=adm@t.com', 'CONTATO_PRIVACIDADE=privacidade@exemplo.com', ''].join('\n'));
 const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
   // O contato e os moderadores vêm de um .env de teste (garante que o servidor lê o .env antes de configurar a LGPD).
-  env: { ...process.env, PORT: String(PORT), HTTPS_PORT: '0', STUN_PORT: String(PORT + 100), MSN_DATA: DATA, MSN_ENV_FILE: ENV_FILE, MSN_DOWNLOADS: path.join(DATA, 'downloads'), GIPHY_API_KEY: '', CADASTROS_POR_IP_HORA: '1000', TENTATIVAS_POR_MINUTO: '1000', CONTATO_PRIVACIDADE: '', ADMIN_EMAILS: '',
+  env: { ...process.env, PORT: String(PORT), HTTPS_PORT: '0', STUN_PORT: String(PORT + 100), MSN_DATA: DATA, MSN_ENV_FILE: ENV_FILE, MSN_DOWNLOADS: path.join(DATA, 'downloads'), GIPHY_API_KEY: '', CADASTROS_POR_IP_HORA: '1000', TENTATIVAS_POR_MINUTO: '1000', TURN_SECRET: 'segredo-de-teste', TURN_URL: 'turns:turn.exemplo.test:8443?transport=tcp', CONTATO_PRIVACIDADE: '', ADMIN_EMAILS: '',
     GOOGLE_CLIENT_ID: 'teste-id', GOOGLE_CLIENT_SECRET: 'segredo', URL_PUBLICA: B, GOOGLE_TOKEN_URL: `http://localhost:${FAKE_G}/token` },
   stdio: 'ignore',
 });
@@ -85,17 +85,21 @@ async function client(email, name, birth) {
   ok(/autorização/.test(kid.last('info')?.text || ''), 'contato novo do menor vai para autorização');
   const appr = mae.last('wards').wards[0].approvals[0];
   ok(appr && appr.other === 'ana@t.com' && appr.adult === true, 'responsável vê que o contato é adulto');
-  ok(!ana.all('request').some(r => r.request.email === 'kid@t.com'), 'pedido ainda não chegou na adulta');
+  ok(!ana.all('request').some(r => r.request.name === 'Kid'), 'pedido ainda não chegou na adulta');
   mae.send({ t: 'wardApprove', id: appr.id, ok: true }); await sleep(250);
-  ok(ana.all('request').some(r => r.request.email === 'kid@t.com'), 'após autorizar, pedido chega');
-  ana.send({ t: 'respond', email: 'kid@t.com', accept: true }); await sleep(200);
+  const pedidoKid = ana.all('request').find(r => r.request.name === 'Kid')?.request;
+  ok(pedidoKid, 'após autorizar, pedido chega');
+  ok(pedidoKid?.email.endsWith('@oculto.invalid'), 'privacidade: pedido de amizade não mostra o e-mail de quem pediu');
+  ana.send({ t: 'respond', email: pedidoKid?.email, accept: true }); await sleep(200);
+  ok(ana.last('contacts')?.contacts.some(c => c.email === 'kid@t.com'), 'privacidade: aceitou pelo apelido → viram contatos e o e-mail aparece');
 
   // privacidade de menor em servidor + DM só entre contatos
   mae.send({ t: 'wardSettings', ward: 'kid@t.com', allowContacts: false, allowServers: true, dailyMinutes: 0 }); await sleep(150);
   adm.send({ t: 'serverCreate', name: 'Geral' }); await sleep(200);
   const srv = adm.last('server').server;
   kid.send({ t: 'serverJoin', code: srv.invite }); await sleep(250);
-  const kidAsSeen = adm.last('server').server.members.find(m => m.email === 'kid@t.com');
+  const kidAsSeen = adm.last('server').server.members.find(m => m.name === 'Kid');
+  ok(kidAsSeen?.email.endsWith('@oculto.invalid'), 'privacidade: membro de servidor que não é contato não mostra o e-mail');
   ok(kidAsSeen && kidAsSeen.minor && kidAsSeen.avatar === null && kidAsSeen.pm === '', 'perfil de menor protegido para não-contatos');
   adm.send({ t: 'open', with: 'kid@t.com' }); await sleep(150);
   ok(/contatos um do outro/.test(adm.last('err')?.text || ''), 'não-contato não abre conversa privada');
@@ -226,7 +230,7 @@ async function client(email, name, birth) {
   const canal = `ch:${srv.id}:${srv.channels.find(c => c.type === 'text').id}`;
   kid.send({ t: 'forward', conv: dmAK, msg: paraEnc.id, to: canal }); await sleep(150);
   const fw = adm.all('msg').filter(x => x.conv.id === canal).pop()?.m;
-  ok(fw?.fwd && fw.text === 'olha esse meme' && fw.from === 'kid@t.com', 'encaminhar: copia a mensagem para outra conversa');
+  ok(fw?.fwd && fw.text === 'olha esse meme' && fw.from === kidAsSeen?.email, 'encaminhar: copia a mensagem para outra conversa');
   const noCanal = adm.all('msg').filter(x => x.conv.id === canal).length;
   adm.send({ t: 'forward', conv: dmAK, msg: paraEnc.id, to: canal }); await sleep(150);
   ok(adm.all('msg').filter(x => x.conv.id === canal).length === noCanal, 'encaminhar: não dá para encaminhar de conversa alheia');
@@ -274,7 +278,8 @@ async function client(email, name, birth) {
   const codLeo = leo.last('hello').me.codigo, codBia = bia.last('hello').me.codigo;
   ok(/^leosilva#\d{4}$/.test(codLeo) && /^bia#\d{4}$/.test(codBia), 'conta nova ganha código nick#1234 a partir do nome');
   leo.send({ t: 'addContact', email: ` ${codBia.toUpperCase()} ` }); await sleep(200);
-  ok(bia.last('request')?.request?.email === 'leo@t.com', 'adicionar pelo código (maiúsculas e espaços tanto faz) envia o pedido');
+  ok(bia.last('request')?.request?.name === 'Léo Silva (L)', 'adicionar pelo código (maiúsculas e espaços tanto faz) envia o pedido');
+  ok(bia.last('request')?.request?.email.endsWith('@oculto.invalid') && leo.last('contacts')?.contacts.some(c => c.name === 'Bia' && c.email.endsWith('@oculto.invalid')), 'privacidade: adicionar pelo código não revela o e-mail de nenhum dos dois antes de aceitar');
   leo.send({ t: 'addContact', email: 'ninguem#0000' }); await sleep(120);
   ok(/Não encontramos ninguém com o código/.test(leo.last('err')?.text), 'código inexistente avisa');
   leo.send({ t: 'addContact', email: 'bia1234' }); await sleep(120);
@@ -428,6 +433,27 @@ async function client(email, name, birth) {
   fs.writeFileSync(path.join(DATA, 'downloads', 'MSN2026.exe.sig'), require('crypto').sign('sha256', exeFalso, chaveTeste).toString('base64'));
   const verSig = await fetch(B + '/api/app/versao').then(r => r.json());
   ok(/^[A-Za-z0-9+/=]{300,}$/.test(verSig.assinatura || ''), 'versão do app: leva a assinatura digital do .exe');
+  // Privacidade do e-mail em grupo: s2 junta s1 e s3 (que não são contatos entre si).
+  s2.send({ t: 'invite', conv: dm12, email: 's3@t.com' }); await sleep(250);
+  const grupoS1 = s1.all('conv').map(x => x.conv).filter(c => c?.group && c.members?.length === 3).pop();
+  const s3visto = grupoS1?.members.find(m => m.name === 'S3');
+  ok(grupoS1 && s3visto?.email.endsWith('@oculto.invalid') && grupoS1.members.some(m => m.email === 's2@t.com') && !JSON.stringify(s1.all('conv')).includes('s3@t.com'), 'privacidade: no grupo, quem não é contato aparece com apelido, sem e-mail');
+  s3.send({ t: 'msg', conv: grupoS1?.id, text: 'oi grupo' }); await sleep(150);
+  const msgS1 = s1.all('msg').map(x => x.m).find(m => m.text === 'oi grupo');
+  ok(msgS1 && msgS1.from === s3visto?.email && !JSON.stringify(s1.all('msg')).includes('s3@t.com'), 'privacidade: mensagem no grupo chega sem o e-mail de quem não é contato');
+  s1.send({ t: 'callJoin', room: 'conv:' + grupoS1?.id, mic: true }); await sleep(150);
+  ok(s1.last('callJoined')?.relay === true, 'retransmissão: chamada em grupo com quem não é contato esconde o IP de todos');
+  s1.send({ t: 'callLeave' }); await sleep(100);
+  s1.send({ t: 'addContact', email: msgS1?.from }); await sleep(200);
+  ok(s1.last('contacts')?.contacts.some(c => c.email === 's3@t.com'), 'privacidade: adicionar pelo apelido funciona (e, aceitos dos dois lados, o e-mail aparece)');
+  // Retransmissão (TURN): credencial temporária própria e quando ela é obrigatória.
+  const turnS1 = (s1.last('hello').ice || []).find(x => [].concat(x.urls).some(u => /^turns:/.test(u)));
+  const [expira] = String(turnS1?.username || '').split(':');
+  ok(turnS1 && s1.last('hello').relay === true && Number(expira) > Date.now() / 1000 + 3600 && turnS1.credential === require('crypto').createHmac('sha1', 'segredo-de-teste').update(turnS1.username).digest('base64') && !turnS1.username.includes('s1@'), 'retransmissão: hello traz credencial TURN temporária (sem o e-mail)');
+  s1.send({ t: 'callJoin', room: 'conv:' + dm12, mic: true }); await sleep(150);
+  ok(s1.last('callJoined')?.relay === false, 'retransmissão: chamada entre contatos vai direto (não gasta o servidor)');
+  s1.send({ t: 'callLeave' }); await sleep(100);
+  ok((await fetch(B + '/baixar/mac')).status === 404, 'download do Mac: 404 enquanto não tem o zip no servidor');
   [s1, s2, s3].forEach(c => c.close());
 
   console.log(`\n${pass} ok, ${fail} falhas`);
