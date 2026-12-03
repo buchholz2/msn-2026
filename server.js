@@ -1774,28 +1774,78 @@ function serveFile(req, res, url) {
   fs.createReadStream(p).pipe(res);
 }
 
+// Arquivos do app: comprimidos (brotli/gzip) e guardados na memória, com ETag.
+// As páginas pedem "app.js?v=<versão>": enquanto a versão bate, o navegador nem pergunta de novo
+// (cada janela de conversa do app abre sem baixar nada). Mudou o arquivo, muda a versão.
+const zlib = require('zlib');
+const COMPRIMIVEL = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest', '.txt']);
+const DURAVEL = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg', '.mp3', '.wav', '.ogg']);
+const cacheEstatico = new Map(); // caminho -> { chave, buf, gz, br, etag }
+function prepararEstatico(chaveCache, assinatura, ler, ext) {
+  let c = cacheEstatico.get(chaveCache);
+  if (c && c.chave === assinatura) return c;
+  const buf = ler();
+  c = { chave: assinatura, buf, gz: null, br: null, etag: '"' + crypto.createHash('sha256').update(buf).digest('base64url').slice(0, 22) + '"' };
+  if (COMPRIMIVEL.has(ext) && buf.length > 600) {
+    c.gz = zlib.gzipSync(buf, { level: 9 });
+    // O brotli no máximo demora (~1 s no app.js): fica pronto em segundo plano; até lá vai o gzip.
+    zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }, (e, out) => { if (!e) c.br = out; });
+  }
+  if (cacheEstatico.size > 400) cacheEstatico.clear();
+  cacheEstatico.set(chaveCache, c);
+  return c;
+}
+function enviarEstatico(req, res, c, type, cacheControl) {
+  const h = { 'Content-Type': type, 'Cache-Control': cacheControl, ETag: c.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === c.etag) { res.writeHead(304, h); return res.end(); }
+  const aceita = String(req.headers['accept-encoding'] || '');
+  let corpo = c.buf;
+  if (c.br && /\bbr\b/.test(aceita)) { corpo = c.br; h['Content-Encoding'] = 'br'; }
+  else if (c.gz && /\bgzip\b/.test(aceita)) { corpo = c.gz; h['Content-Encoding'] = 'gzip'; }
+  h['Content-Length'] = corpo.length;
+  res.writeHead(200, h);
+  res.end(req.method === 'HEAD' ? undefined : corpo);
+}
+// Ao subir, já deixa os arquivos principais comprimidos: a primeira pessoa depois de um reinício não espera.
+function aquecerEstaticos() {
+  for (const f of ['app.js', 'style.css', 'icones.js', 'boot.js', 'senha.js']) {
+    try { const p = path.join(PUBLIC, f); const st = fs.statSync(p); prepararEstatico(p, st.mtimeMs + ':' + st.size, () => fs.readFileSync(p), path.extname(f)); } catch { /* embutido no executável */ }
+  }
+}
+setTimeout(aquecerEstaticos, 200).unref();
+const ARQUIVOS_COM_VERSAO = /((?:href|src)=")(style\.css|boot\.js|senha\.js|icones\.js|app\.js)(")/g;
+
 function serveStatic(req, res, url) {
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
   if (rel === '/') rel = '/index.html';
   const p = path.normalize(path.join(PUBLIC, rel));
   if (p !== PUBLIC && !p.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
-  const type = MIME[path.extname(p).toLowerCase()] || 'application/octet-stream';
+  const ext = path.extname(p).toLowerCase();
+  const type = MIME[ext] || 'application/octet-stream';
   fs.stat(p, (err, st) => {
-    if (!err && st.isFile()) {
-      if (path.extname(p) === '.html') return sendHtml(res, fs.readFileSync(p, 'utf8'));
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
-      return fs.createReadStream(p).pipe(res);
-    }
-    if (sea) {
-      try {
-        const buf = Buffer.from(sea.getAsset('public' + rel.split(path.sep).join('/')));
-        if (path.extname(p) === '.html') return sendHtml(res, buf.toString('utf8'));
-        res.writeHead(200, { 'Content-Type': type, 'Content-Length': buf.length, 'Cache-Control': 'no-cache' });
-        return res.end(buf);
-      } catch { /* não embutido */ }
-    }
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('404');
+    try {
+      if (!err && st.isFile()) {
+        if (ext === '.html') return sendHtml(req, res, fs.readFileSync(p, 'utf8'));
+        if (st.size > 8 * 1024 * 1024) {
+          res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-cache' });
+          return req.method === 'HEAD' ? res.end() : fs.createReadStream(p).pipe(res);
+        }
+        const c = prepararEstatico(p, st.mtimeMs + ':' + st.size, () => fs.readFileSync(p), ext);
+        const v = url.searchParams.get('v');
+        const cc = v && v === versaoWeb() ? 'public, max-age=31536000, immutable' : DURAVEL.has(ext) ? 'public, max-age=86400' : 'no-cache';
+        return enviarEstatico(req, res, c, type, cc);
+      }
+      if (sea) {
+        try {
+          const buf = Buffer.from(sea.getAsset('public' + rel.split(path.sep).join('/')));
+          if (ext === '.html') return sendHtml(req, res, buf.toString('utf8'));
+          return enviarEstatico(req, res, prepararEstatico('sea:' + rel, 'sea', () => buf, ext), type, 'no-cache');
+        } catch { /* não embutido */ }
+      }
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('404');
+    } catch (e) { console.error('estático', e); if (!res.headersSent) res.writeHead(500); res.end(); }
   });
 }
 
@@ -1848,12 +1898,15 @@ function versaoDoApp() {
 
 // "Versão" do app web: muda quando app.js/style.css/index.html/icones.js mudam. Vai no hello; se mudar
 // depois de uma reconexão, a página avisa "O MSN foi atualizado — Recarregar".
+let cacheVersaoWeb = { quando: 0, v: '' };
 function versaoWeb() {
+  if (Date.now() - cacheVersaoWeb.quando < 2000) return cacheVersaoWeb.v;
   const h = crypto.createHash('sha256');
-  for (const f of ['app.js', 'style.css', 'index.html', 'icones.js', 'boot.js']) {
+  for (const f of ['app.js', 'style.css', 'index.html', 'icones.js', 'boot.js', 'senha.js']) {
     try { const st = fs.statSync(path.join(PUBLIC, f)); h.update(f + st.mtimeMs + ':' + st.size); } catch { /* embutido */ }
   }
-  return h.digest('hex').slice(0, 12);
+  cacheVersaoWeb = { quando: Date.now(), v: h.digest('hex').slice(0, 12) };
+  return cacheVersaoWeb.v;
 }
 
 // Página do convite (/c/nick-1234): é o link que vai no WhatsApp. Mostra só o código (não diz se a
@@ -1916,16 +1969,19 @@ ${temMac ? `<a class="b${temExe ? '' : ' p'}" href="/baixar/mac">⬇️ Baixar p
 
 // Páginas públicas (política, termos, denúncia) recebem os dados de quem opera o servidor.
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function sendHtml(res, html) {
+function sendHtml(req, res, html) {
   const C = gov.CONFIG;
   const vars = {
     CONTROLADOR: C.controlador, CONTATO: C.contato || '(contato ainda não configurado)', TERMOS_VERSAO: C.termosVersao,
     IDADE_MINIMA: C.idadeMinima, IDADE_VINCULO: C.idadeVinculo, RET_MSG: C.ret.mensagens / 86400000, RET_ARQ: C.ret.arquivos / 86400000,
     RET_ACESSOS: Math.round(C.ret.acessos / 86400000), INATIVIDADE: Math.round(C.ret.inatividade / 86400000), GIFS: GIPHY_KEY ? 'ativada' : 'desativada',
   };
-  const out = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? escHtml(vars[k]) : m));
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-  res.end(out);
+  const v = versaoWeb();
+  const out = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? escHtml(vars[k]) : m))
+    .replace(ARQUIVOS_COM_VERSAO, (m, a, f, z) => `${a}${f}?v=${v}${z}`);
+  const buf = Buffer.from(out, 'utf8');
+  const c = prepararEstatico('html:' + crypto.createHash('sha1').update(buf).digest('hex'), 'html', () => buf, '.html');
+  enviarEstatico(req, res, c, 'text/html; charset=utf-8', 'no-cache');
 }
 
 const CSP = [

@@ -454,6 +454,27 @@ async function client(email, name, birth) {
   ok(s1.last('callJoined')?.relay === false, 'retransmissão: chamada entre contatos vai direto (não gasta o servidor)');
   s1.send({ t: 'callLeave' }); await sleep(100);
   ok((await fetch(B + '/baixar/mac')).status === 404, 'download do Mac: 404 enquanto não tem o zip no servidor');
+  // Arquivos do site: comprimidos, com ETag e, quando vêm com a versão no endereço, guardados para sempre.
+  const cru = (p, h = {}) => new Promise((res, rej) => http.get(B + p, { headers: h }, r => { const bs = []; r.on('data', c => bs.push(c)); r.on('end', () => res({ s: r.statusCode, h: r.headers, b: Buffer.concat(bs) })); }).on('error', rej));
+  const inicio = await cru('/', { 'Accept-Encoding': 'gzip' });
+  const vApp = /src="app\.js\?v=([^"]+)"/.exec(require('zlib').gunzipSync(inicio.b).toString())?.[1];
+  ok(inicio.h['content-encoding'] === 'gzip' && inicio.h['cache-control'] === 'no-cache' && inicio.h.etag && vApp && /href="style\.css\?v=/.test(require('zlib').gunzipSync(inicio.b).toString()), 'site: a página vem comprimida e aponta para os arquivos com a versão');
+  let appV;   // o brotli fica pronto em segundo plano logo depois de o servidor subir
+  for (let i = 0; i < 40; i++) { appV = await cru('/app.js?v=' + vApp, { 'Accept-Encoding': 'br' }); if (appV.h['content-encoding']) break; await sleep(150); }
+  const appPuro = await cru('/app.js');
+  ok(appV.h['content-encoding'] === 'br' && /immutable/.test(appV.h['cache-control']) && appV.b.length < appPuro.b.length / 3 && require('zlib').brotliDecompressSync(appV.b).equals(appPuro.b), 'site: app.js com versão vai comprimido (brotli) e fica guardado no computador');
+  ok(appPuro.h['cache-control'] === 'no-cache' && !appPuro.h['content-encoding'] && (await cru('/app.js?v=errada')).h['cache-control'] === 'no-cache', 'site: sem a versão certa no endereço, nada de guardar para sempre');
+  const de304 = await cru('/app.js', { 'If-None-Match': appPuro.h.etag });
+  ok(de304.s === 304 && de304.b.length === 0, 'site: arquivo que não mudou responde 304 (não baixa de novo)');
+  // Janela de conversa: login e pedido da conversa na mesma leva (sem esperar o hello).
+  const wsJ = new WebSocket(B.replace('http', 'ws') + '/ws');
+  const vindas = [];
+  wsJ.on('message', m => vindas.push(JSON.parse(m)));
+  await new Promise(res => wsJ.on('open', res));
+  wsJ.send(JSON.stringify({ t: 'auth', token: s1.token })); wsJ.send(JSON.stringify({ t: 'open', id: dm12, focus: true }));
+  await sleep(200);
+  ok(vindas.findIndex(d => d.t === 'hello') >= 0 && vindas.findIndex(d => d.t === 'conv' && d.conv?.id === dm12) > vindas.findIndex(d => d.t === 'hello'), 'janela de conversa: login e conversa pedidos juntos chegam em ordem');
+  wsJ.close();
   [s1, s2, s3].forEach(c => c.close());
 
   console.log(`\n${pass} ok, ${fail} falhas`);

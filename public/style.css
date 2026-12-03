@@ -846,6 +846,17 @@ button.dp:hover { transform: scale(1.03); }
 .call-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 12px; }
 .call-timer, .call-count { flex: 1; font-size: 12px; color: #a9b6ca; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .call-count { text-align: right; }
+.call-timer { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.call-stat { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 9px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .08); color: inherit; font: inherit; cursor: pointer; transition: background .15s; }
+.call-stat[hidden] { display: none; }
+.call-stat:hover { background: rgba(255, 255, 255, .16); }
+.call-stat i { width: 7px; height: 7px; border-radius: 50%; background: #5fd38d; flex: none; }
+.call-stat[data-nivel="meio"] i { background: #f2c14e; }
+.call-stat[data-nivel="ruim"] i { background: #ef6b6b; }
+.call-stat-txt:empty { display: none; }
+.call-stat-resto { display: none; white-space: pre; }
+.call-bar { container: barra-chamada / inline-size; }
+@container barra-chamada (min-width: 680px) { .call-stat-resto { display: inline; } }
 .call-btns { display: flex; gap: 8px; }
 .cbtn { position: relative; width: 48px; height: 44px; border-radius: 14px; border: 0; background: rgba(255, 255, 255, .12); font-size: 19px; font-family: var(--emoji); display: grid; place-items: center; transition: transform .12s, background .15s; color: inherit; }
 .srv-voice .cbtn { background: var(--hover); }

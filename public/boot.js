@@ -17,4 +17,20 @@
   if (app === 'lista' && !ler('temaAppDefinido', false)) h.dataset.theme = 'light';
   var e = ler('estilo', 'vidro');
   h.dataset.estilo = ['vidro', 'solido', 'aurora'].indexOf(e) >= 0 ? e : 'vidro';
+  // Janela de conversa ou de servidor do app: a conexão com o servidor começa JÁ, enquanto o resto da
+  // página ainda está carregando, e já pede a conversa junto com o login (menos idas e vindas).
+  // O app.js assume esta conexão quando chega (connect()).
+  var tk = ler('token', null);
+  if (!tk) { try { tk = sessionStorage.getItem('token'); } catch (x) { tk = null; } }
+  if ((app === 'conversa' || app === 'servidor') && tk && window.WebSocket) {
+    try {
+      var w = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      var cedo = window.__wsCedo = { ws: w, fila: [], pediuConversa: app === 'conversa' && !!q.get('id') };
+      w.onopen = function () {
+        w.send(JSON.stringify({ t: 'auth', token: tk }));
+        if (cedo.pediuConversa) w.send(JSON.stringify({ t: 'open', id: q.get('id'), focus: true }));
+      };
+      w.onmessage = function (ev) { cedo.fila.push(ev); };
+    } catch (x) { window.__wsCedo = null; }
+  }
 })();

@@ -789,17 +789,29 @@ function entrouCom(d) {
 $('#cancelSignin').onclick = () => { manualClose = true; ws?.close(); loginError(''); };
 
 /* ========================================================= CONEXÃO */
+// Janelas de conversa/servidor do app: o boot.js já abriu a conexão (e pediu a conversa) antes de o
+// app.js chegar; aqui ela é assumida, com as mensagens que chegaram nesse meio-tempo.
+let conversaPedidaCedo = false;
 function connect() {
   manualClose = false;
   try { ws?.close(); } catch { /* ignore */ }
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-  ws.onopen = () => send({ t: 'auth', token, status: me?.status || wantStatus });
-  ws.onmessage = e => {
+  const cedo = window.__wsCedo;
+  window.__wsCedo = null;
+  const aproveita = !!cedo && cedo.ws.readyState <= 1;
+  if (cedo && !aproveita) { try { cedo.ws.close(); } catch { /* ignore */ } }
+  conversaPedidaCedo = aproveita && !!cedo.pediuConversa;
+  ws = aproveita ? cedo.ws : new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  if (!aproveita) ws.onopen = () => send({ t: 'auth', token, status: me?.status || wantStatus });
+  const receber = e => {
     let d;
     try { d = JSON.parse(e.data); } catch { return; }
     const h = H[d.t];
     if (h) { try { h(d); } catch (err) { console.error(d.t, err); } }
   };
+  // As que chegaram antes só são tratadas depois de o app.js terminar de carregar (em ordem).
+  let fila = aproveita ? cedo.fila : null;
+  ws.onmessage = e => { if (fila) fila.push(e); else receber(e); };
+  if (fila) setTimeout(() => { const f = fila; fila = null; for (const e of f) receber(e); }, 0);
   ws.onclose = () => {
     if (manualClose) return;
     if (!everConnected) return loginError('Não foi possível conectar. Verifique se o servidor está rodando.');
@@ -4393,6 +4405,8 @@ async function joinCall(room, { video = false, label = 'Chamada', short = '' } =
   }
   send({ t: 'callJoin', room, mic: effMic(), cam: Call.state.cam });
   startMeters();
+  clearInterval(Call.medidor);
+  Call.medidor = setInterval(medirChamada, 2000);
   renderCallUi();
   Sound.play('join');
 }
@@ -4410,6 +4424,7 @@ function teardownCall() {
   Call.selfId = null;
   clearInterval(Call.timer);
   clearInterval(Call.meter);
+  clearInterval(Call.medidor);
   Call.analysers.clear();
   Call.tiles.clear();
   Call.spot = null;
@@ -4468,10 +4483,56 @@ function addPeer(info, initiator) {
       const tr = pc.addTransceiver(r === 'mic' || r === 'screenAudio' ? 'audio' : 'video', { direction: 'sendrecv' });
       if (Call.local[r]) tr.sender.replaceTrack(Call.local[r]);
     }
+    preferirCodecs(pc);
   }
   return peer;
 }
+// Câmera: o VP9 dá imagem mais limpa que o VP8 com a mesma internet. H.264 e VP8 ficam de reserva
+// (vale o primeiro que os dois lados tiverem). A tela continua no padrão do navegador.
+function preferirCodecs(pc) {
+  try {
+    const tr = pc.getTransceivers()[ROLES.indexOf('cam')];
+    const caps = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+    if (!tr?.setCodecPreferences || !caps?.length) return;
+    const peso = c => {
+      const m = c.mimeType.toLowerCase();
+      if (m === 'video/vp9') return /profile-id=[^0]/.test(c.sdpFmtpLine || '') ? 1 : 0;
+      return m === 'video/h264' ? 2 : m === 'video/vp8' ? 3 : m === 'video/av1' ? 4 : 5;
+    };
+    tr.setCodecPreferences(caps.map((c, i) => [c, i]).sort((a, b) => peso(a[0]) - peso(b[0]) || a[1] - b[1]).map(x => x[0]));
+  } catch { /* navegador sem suporte: fica o padrão */ }
+}
+// O Chromium começa todo vídeo em 300 kb/s: com tão pouco ele abre a câmera em resolução baixa e leva
+// uns 30 s para chegar na qualidade escolhida (medido em rede local). Aqui pedimos um começo mais alto, e
+// a câmera já abre na resolução certa. Se a internet não aguentar, ele mesmo baixa em 1–2 s.
+function comecoRapido(sdp) {
+  if (!sdp || !/Chrome\//.test(navigator.userAgent)) return null;
+  const kbps = Math.round(Math.min(1200, (CAM_QUALIDADES[LS.get('camQ', 'hd')] || CAM_QUALIDADES.hd)[2] / 2000));
+  const linhas = sdp.split(/\r?\n/);
+  const codecs = new Set(), comFmtp = new Set();
+  let video = false;
+  for (const l of linhas) {
+    if (l.startsWith('m=')) video = l.startsWith('m=video');
+    if (!video) continue;
+    let m = /^a=rtpmap:(\d+) (?:VP8|VP9|H264|AV1)\//i.exec(l);
+    if (m) codecs.add(m[1]);
+    m = /^a=fmtp:(\d+) /.exec(l);
+    if (m) comFmtp.add(m[1]);
+  }
+  if (!codecs.size) return null;
+  const out = [];
+  video = false;
+  for (const l of linhas) {
+    if (l.startsWith('m=')) video = l.startsWith('m=video');
+    let m;
+    if (video && (m = /^a=fmtp:(\d+) /.exec(l)) && codecs.has(m[1]) && !l.includes('x-google-start-bitrate')) out.push(l + ';x-google-start-bitrate=' + kbps);
+    else if (video && (m = /^a=rtpmap:(\d+) /.exec(l)) && codecs.has(m[1]) && !comFmtp.has(m[1])) out.push(l, 'a=fmtp:' + m[1] + ' x-google-start-bitrate=' + kbps);
+    else out.push(l);
+  }
+  return out.join('\r\n');
+}
 async function prepareSenders(peer) {
+  preferirCodecs(peer.pc);
   const trs = peer.pc.getTransceivers();
   await Promise.all(ROLES.map((r, i) => {
     const tr = trs[i];
@@ -4490,7 +4551,11 @@ async function onSignal(from, data) {
       const collision = desc.type === 'offer' && (peer.makingOffer || pc.signalingState !== 'stable');
       peer.ignoreOffer = !peer.polite && collision;
       if (peer.ignoreOffer) return;
-      await pc.setRemoteDescription(desc);
+      const rapido = comecoRapido(desc.sdp);
+      try { await pc.setRemoteDescription(rapido ? { type: desc.type, sdp: rapido } : desc); } catch (e) {
+        if (!rapido) throw e;
+        await pc.setRemoteDescription(desc);      // navegador não aceitou o ajuste: segue do jeito padrão
+      }
       if (desc.type === 'offer') {
         await prepareSenders(peer);
         await pc.setLocalDescription();
@@ -4522,6 +4587,85 @@ function setLocal(role, track) {
     const tr = p.pc.getTransceivers()[i];
     if (tr && tr.currentDirection !== 'stopped') tr.sender.replaceTrack(track || null).catch(() => {});
   }
+  if (track && (role === 'cam' || role === 'screen')) setTimeout(aplicarQualidade, 300);
+}
+
+/* ------------------------------------------ medidor da chamada (getStats) */
+// A cada 2 s: por onde a chamada passa (direta ou retransmitida), o que a câmera envia e o que está limitando.
+// Fica só na tela de quem está na chamada; nada disso vai para o servidor.
+async function medirChamada() {
+  if (!Call.room) return;
+  let mudouRota = false;
+  for (const peer of Call.peers.values()) {
+    if (peer.pc.connectionState !== 'connected') { peer.med = null; continue; }
+    let st;
+    try { st = await peer.pc.getStats(); } catch { continue; }
+    const camMid = peer.pc.getTransceivers()[ROLES.indexOf('cam')]?.mid;
+    let par = null, env = null, rec = null;
+    for (const r of st.values()) {
+      if (r.type === 'transport' && r.selectedCandidatePairId) par = st.get(r.selectedCandidatePairId) || par;
+      else if (r.type === 'candidate-pair' && !par && r.nominated && r.state === 'succeeded') par = r;
+      else if (r.kind === 'video' && r.mid === camMid && r.type === 'outbound-rtp') env = r;
+      else if (r.kind === 'video' && r.mid === camMid && r.type === 'inbound-rtp') rec = r;
+    }
+    const tipo = id => st.get(id)?.candidateType;
+    const relay = !!par && (tipo(par.localCandidateId) === 'relay' || tipo(par.remoteCandidateId) === 'relay');
+    const ant = peer.medAnt || {};
+    const taxa = (r, campo, a) => r && a && r.timestamp > a.t ? Math.max(0, (r[campo] - a.b) * 8000 / (r.timestamp - a.t)) : 0;
+    let perda = 0;
+    if (env) for (const r of st.values()) if (r.type === 'remote-inbound-rtp' && r.localId === env.id) perda = r.fractionLost || 0;
+    const med = {
+      relay, rtt: par?.currentRoundTripTime || 0, perda,
+      env: env && peer.pc.getTransceivers()[ROLES.indexOf('cam')]?.sender.track && env.frameHeight ? {
+        w: env.frameWidth, h: env.frameHeight, fps: Math.round(env.framesPerSecond || 0), bps: taxa(env, 'bytesSent', ant.env),
+        lim: env.qualityLimitationReason || 'none', codec: (st.get(env.codecId)?.mimeType || '').replace(/^video\//i, ''),
+      } : null,
+      rec: rec && peer.info.cam && rec.frameHeight ? { w: rec.frameWidth, h: rec.frameHeight, fps: Math.round(rec.framesPerSecond || 0), bps: taxa(rec, 'bytesReceived', ant.rec) } : null,
+    };
+    peer.medAnt = { env: env && { t: env.timestamp, b: env.bytesSent }, rec: rec && { t: rec.timestamp, b: rec.bytesReceived } };
+    if (!!peer.med?.relay !== relay) mudouRota = true;
+    peer.med = med;
+  }
+  if (mudouRota) aplicarQualidade();
+  mostrarMedidor();
+}
+const fmtMbps = b => b >= 95e4 ? (b / 1e6).toFixed(1).replace('.', ',') + ' Mb/s' : Math.round(b / 1e3) + ' kb/s';
+function resumoMedidor() {
+  const meds = [...Call.peers.values()].filter(p => p.med);
+  if (!meds.length) return null;
+  const relay = meds.some(p => p.med.relay);
+  const envs = meds.map(p => p.med.env).filter(Boolean);
+  const env = envs.sort((a, b) => a.h - b.h)[0] || null;      // o pior envio (em grupo, cada pessoa recebe um)
+  const perda = Math.max(...meds.map(p => p.med.perda)), rtt = Math.max(...meds.map(p => p.med.rtt));
+  const lim = env && env.lim !== 'none' ? env.lim : '';
+  const nivel = perda > 0.05 || rtt > 0.4 ? 'ruim' : lim || relay ? 'meio' : 'ok';
+  const curto = env ? `${env.h}p` : '';
+  const resto = lim === 'bandwidth' ? 'internet fraca' : lim === 'cpu' ? 'computador no limite' : relay ? 'retransmitida' : 'direta';
+  const linhas = [relay
+    ? 'Conexão retransmitida: passa pelo servidor (esconde o IP, mas a imagem cabe menos).'
+    : 'Conexão direta entre os computadores (a melhor para vídeo).'];
+  for (const p of meds) {
+    const quem = meds.length > 1 ? ` para ${nomeLimpo(person(p.info.email)?.name || 'alguém')}` : '';
+    const e = p.med.env, r = p.med.rec;
+    if (e) linhas.push(`Sua câmera${quem}: ${e.w}×${e.h} a ${e.fps} fps, ${fmtMbps(e.bps)}${e.codec ? ` (${e.codec})` : ''}`);
+    if (r) linhas.push(`Você recebe${quem.replace(' para ', ' de ')}: ${r.w}×${r.h} a ${r.fps} fps, ${fmtMbps(r.bps)}`);
+  }
+  if (lim === 'bandwidth') linhas.push('A internet (sua ou de quem recebe) não está dando conta: a qualidade baixou sozinha para não travar.');
+  if (lim === 'cpu') linhas.push('O computador está no limite: a qualidade baixou sozinha. Feche programas pesados ou escolha uma qualidade menor em Dispositivos.');
+  if (perda > 0.02) linhas.push(`Perda de pacotes: ${Math.round(perda * 100)}%`);
+  if (rtt) linhas.push(`Atraso: ${Math.round(rtt * 1000)} ms`);
+  return { nivel, curto, resto, linhas };
+}
+function mostrarMedidor() {
+  const el = Call.win && $('.call-stat', Call.win);
+  if (!el) return;
+  const r = resumoMedidor();
+  el.hidden = !r;
+  if (!r) return;
+  el.dataset.nivel = r.nivel;
+  $('.call-stat-txt', el).textContent = r.curto;
+  $('.call-stat-resto', el).textContent = (r.curto ? ' · ' : '') + r.resto;
+  el.title = r.linhas.join('\n');
 }
 
 /* -------------------------------------------- indicador de quem fala */
@@ -4565,7 +4709,9 @@ const QUALIDADES = {
   uhd: { nome: '4K', det: '2160p', h: 2160, br: 16e6 },
   orig: { nome: 'Original', det: 'resolução da tela', h: 0, br: 25e6 },
 };
-const CAM_QUALIDADES = { baixa: ['Baixa', 360, 0.5e6], hd: ['HD', 720, 1.5e6], fhd: ['Full HD', 1080, 3e6], uhd: ['4K', 2160, 10e6] };
+const CAM_QUALIDADES = { baixa: ['Baixa', 360, 0.8e6], hd: ['HD', 720, 2.5e6], fhd: ['Full HD', 1080, 4.5e6], uhd: ['4K', 2160, 12e6] };
+// Pela retransmissão (TURN por TCP) cabe menos: acima disso a imagem trava em vez de melhorar.
+const TETO_RELAY = { cam: 1.2e6, screen: 2e6 };
 const telaPrefs = () => ({ o: LS.get('telaOque', 'monitor'), som: LS.get('telaSom', 'sistema'), q: LS.get('telaQ', 'hd'), fps: Number(LS.get('telaFps', 30)) || 30 });
 // Aplica a qualidade escolhida em quem está recebendo (taxa de bits e quadros por segundo).
 function aplicarQualidade() {
@@ -4579,7 +4725,7 @@ function aplicarQualidade() {
       try {
         const prm = sender.getParameters();
         if (!prm.encodings?.length) prm.encodings = [{}];
-        prm.encodings[0].maxBitrate = br;
+        prm.encodings[0].maxBitrate = peer.med?.relay ? Math.min(br, TETO_RELAY[role]) : br;
         prm.encodings[0].maxFramerate = fps;
         prm.encodings[0].scaleResolutionDownBy = 1;
         prm.degradationPreference = pref;
@@ -4817,7 +4963,7 @@ function buildCallWin() {
     cls: 'w-call', title: '', x: (innerWidth - w) / 2, y: 30, w, h: 540,
     onClose: () => leaveCall(), onMin: () => minimize(Call.win),
     html: `<div class="call"><div class="call-grid"><div class="call-split" hidden title="Arraste para mudar o tamanho (duplo clique volta ao padrão)"></div></div>
-      <div class="call-bar"><span class="call-timer">00:00</span><div class="call-btns">${callBtnsHtml()}</div><span class="call-count"></span></div></div>`,
+      <div class="call-bar"><span class="call-timer"><span class="call-tempo">00:00</span><button type="button" class="call-stat" hidden><i></i><span class="call-stat-txt"></span><span class="call-stat-resto"></span></button></span><div class="call-btns">${callBtnsHtml()}</div><span class="call-count"></span></div></div>`,
   });
   $('.tb-close', Call.win).title = 'Sair da chamada';
   const grid = $('.call-grid', Call.win);
@@ -4836,7 +4982,9 @@ function buildCallWin() {
     if (t && !e.target.closest('[data-ta]')) acaoQuadro(t, 'full');
   });
   clearInterval(Call.timer);
-  Call.timer = setInterval(() => { const el = Call.win && $('.call-timer', Call.win); if (el) el.textContent = fmtDur(Date.now() - Call.started); }, 1000);
+  Call.timer = setInterval(() => { const el = Call.win && $('.call-tempo', Call.win); if (el) el.textContent = fmtDur(Date.now() - Call.started); }, 1000);
+  $('.call-stat', Call.win).onclick = () => { const r = resumoMedidor(); if (r) toast({ icon: '📶', title: 'Qualidade da chamada', text: r.linhas.map(esc).join('<br>') }); };
+  mostrarMedidor();
   focusWin(Call.win);
 }
 function showCallWin() { if (!Call.win) return; Call.win.classList.remove('minimized'); focusWin(Call.win); }
@@ -6188,7 +6336,8 @@ if (MODO) {
     const first = !initialized;
     hello(d);
     if (!first) return;
-    if (MODO === 'conversa') send({ t: 'open', id: MODO_ID, focus: true });
+    if (MODO === 'conversa' && !conversaPedidaCedo) send({ t: 'open', id: MODO_ID, focus: true });
+    conversaPedidaCedo = false;
     if (MODO === 'servidor') { openServer(MODO_ID); janelaPronta(); }
     if (MODO === 'lista') { montarNovidades(); vistaCompleta(); janelaPronta(); }
   };
