@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 /// Jogo em tela cheia, apresentação ou "não incomodar" do Windows.
 pub fn ocupado() -> bool { !crate::arg("--dev") && unsafe { SHQueryUserNotificationState() }.is_ok_and(|e| [QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE].contains(&e)) }
 
-struct Camada { h: HWND, tela: HMONITOR, web: Option<Web>, pronta: bool, visivel: bool, tocando: bool, pendente: Option<(String, String)>, limite: usize, sobra: usize }
+struct Camada { h: HWND, tela: HMONITOR, web: Option<Web>, pronta: bool, visivel: bool, tocando: bool, pendentes: Vec<(String, String)>, limite: usize, sobra: usize }
 thread_local! { static CAMADA: RefCell<Option<Camada>> = const { RefCell::new(None) }; }
 fn com<T>(f: impl FnOnce(&mut Camada) -> T) -> Option<T> { CAMADA.with_borrow_mut(|c| c.as_mut().map(f)) }
 fn alfa(h: HWND, a: u8) { unsafe { let _ = SetLayeredWindowAttributes(h, COLORREF(0), a, LWA_ALPHA); } }
@@ -52,29 +52,36 @@ fn tocar(m: HMONITOR, chave: &str, sessao: &str, html: Option<&'static str>) -> 
         // Preto = transparente (o fundo da página também é); sem o "vidro" do Windows 11 por trás.
         crate::dwm_margens(h);
         dwm(h, 38, 1);
-        CAMADA.set(Some(Camada { h, tela: m, web: None, pronta: false, visivel: false, tocando: false, pendente: None, limite: 0, sobra: 0 }));
+        CAMADA.set(Some(Camada { h, tela: m, web: None, pronta: false, visivel: false, tocando: false, pendentes: Vec::new(), limite: 0, sobra: 0 }));
     }
-    // Segurança: nunca fica presa na tela. Wink próprio (vídeo) pode durar até 15 s.
-    let limite = depois(if chave.starts_with("u-") { 17_000 } else { 9_000 }, esconder);
     // A camada fica pronta por um tempo (o próximo wink sai na hora) e depois é liberada da memória.
     let sobra = depois(90_000, soltar);
-    let Some((h, web, pronta, velhos)) = com(|c| {
+    let Some((h, web, pronta, velho)) = com(|c| {
         c.tocando = true;
-        c.pendente = Some((chave.into(), sessao.into()));
-        let v = (std::mem::replace(&mut c.limite, limite), std::mem::replace(&mut c.sobra, sobra));
+        if c.pendentes.len() < 12 { c.pendentes.push((chave.into(), sessao.into())); }
+        let v = std::mem::replace(&mut c.sobra, sobra);
         (c.h, c.web.clone(), c.pronta, v)
     }) else { return false };
-    cancelar(velhos.0);
-    cancelar(velhos.1);
+    cancelar(velho);
+    prazo(chave.starts_with("u-"));
     unsafe { let _ = ShowWindow(h, SW_SHOWNOACTIVATE); } // ainda 100% transparente
     if let Some(w) = web { unsafe { let _ = w.ctrl.SetIsVisible(true); } }
     if nova { carregar(h, html); } else if pronta { mandar(); }
     true
 }
+/// Segurança: a camada nunca fica presa na tela. Wink próprio (vídeo) pode durar até 15 s.
+fn prazo(longo: bool) {
+    let novo = depois(if longo { 17_000 } else { 9_000 }, esconder);
+    if let Some(velho) = com(|c| std::mem::replace(&mut c.limite, novo)) { cancelar(velho); }
+}
+/// Esc na conversa: para tudo o que está tocando.
+pub fn parar() {
+    if let Some(Some(w)) = com(|c| { c.pendentes.clear(); c.web.clone() }) { enviar(&w.web, &json!({ "type": "parar" })); }
+}
 /// Manda o wink para a página e mostra a camada só depois que ela já desenhou (nada de tela piscando antes).
 fn mandar() {
-    let Some((h, web, p, ja)) = com(|c| (c.h, c.web.clone(), c.pendente.take(), std::mem::replace(&mut c.visivel, true))) else { return };
-    if let (Some(w), Some((k, t))) = (web, p) { enviar(&w.web, &json!({ "type": "wink", "key": k, "token": t })); }
+    let Some((h, web, p, ja)) = com(|c| (c.h, c.web.clone(), std::mem::take(&mut c.pendentes), std::mem::replace(&mut c.visivel, true))) else { return };
+    if let Some(w) = web { for (k, t) in p { enviar(&w.web, &json!({ "type": "wink", "key": k, "token": t })); } }
     if !ja { depois(90, move || if com(|c| c.visivel && c.h == h).unwrap_or(false) { alfa(h, 255); }); }
 }
 fn esconder() {
@@ -121,7 +128,9 @@ fn preparar(w: &Web, teste: bool) -> windows::core::Result<()> {
             if !teste && !mesma_origem(&txt(|p| a.Source(p))) { return Ok(()); }
             let v: Value = serde_json::from_str(&txt(|p| a.WebMessageAsJson(p))).unwrap_or_default();
             match campo(&v, "type").as_str() {
-                "telaPronta" => { depois(0, || if com(|c| { c.pronta = true; c.pendente.is_some() }).unwrap_or(false) { mandar(); }); }
+                "telaPronta" => { depois(0, || if com(|c| { c.pronta = true; !c.pendentes.is_empty() }).unwrap_or(false) { mandar(); }); }
+                // Vários em seguida: a cada um que começa, o prazo de segurança recomeça.
+                "telaViva" => prazo(campo(&v, "longo") == "true"),
                 "telaFim" => { depois(0, esconder); }
                 _ => {}
             }

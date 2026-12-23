@@ -60,6 +60,7 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
 - **Mensagem pessoal** e **"Ouvindo agora"**, que pode ser automático: mostra o que está tocando no Windows.
 - **Chamar atenção**, que **sacode o monitor inteiro** (dá para desligar).
 - **Winks 3D na tela inteira**: mais de 30 animações próprias, feitas no Blender: gol, bolo, fogos, OVNI, unicórnio, chuva de dinheiro…
+- **Vários winks em seguida**: mande um atrás do outro; eles entram na fila e tocam em sequência (Esc pula).
 - **Winks seus**: suba um GIF ou vídeo e ele vira wink. Quem recebe pode guardar e reenviar, como no MSN antigo.
 - **Nick colorido** estilo Messenger Plus: `[c=azul]Nome[/c=rosa]`, arco-íris, negrito…
 - Emoticons por código (`:)` `(L)` `(H)`), "fulano acabou de entrar", "está digitando…", som de quando alguém entra, fontes, cenas e grupos de contatos.
@@ -68,6 +69,7 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
 
 ### De 2026
 - **Chamadas de voz e vídeo**, a dois ou **em grupo (até 12 pessoas)**, com **compartilhamento de tela** até 4K e 60 quadros por segundo. O app escolhe sozinho o melhor jeito de enviar: AV1 para textos e programas (nítido, gasta pouquíssima internet) e H.264 na placa de vídeo para jogos (fluido, sem pesar no processador).
+- **Do seu jeito na hora de assistir**: mude o tamanho da tela compartilhada, dê zoom, esconda (e pare de receber), deixe em tela cheia ou abra **em outra janela**, que pode ficar por cima de tudo. Volume separado para cada pessoa.
 - **Grupos sem precisar de servidor**: é só clicar em *Convidar* numa conversa, como o grupo de DM do Discord.
 - **Servidores com canais** de texto e de voz, e convites.
 - **Arquivos direto entre as pessoas (P2P)**: não passam pelo servidor.

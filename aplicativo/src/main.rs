@@ -21,6 +21,7 @@ mod menu;
 mod tela;
 mod tocando;
 mod util;
+mod visor;
 mod webview;
 
 use std::path::PathBuf;

@@ -122,7 +122,21 @@ const WINKS = {
   estrelas: { n: 'Estrelas', e: '🌟' },
   raio: { n: 'Trovão', e: '⚡' },
   bolo: { n: 'Parabéns', e: '🎂' },
+  roqueiro: { n: 'Roqueiro', e: '🤘' },
+  et: { n: 'Visita do ET', e: '👽' },
+  sorriso: { n: 'Carinha feliz', e: '😋' },
+  gargalhada: { n: 'Rolando de rir', e: '😂' },
+  bexigada: { n: 'Bexigada', e: '🎈' },
+  dancarino: { n: 'Dançarino', e: '🎧' },
+  casquinha: { n: 'Cadê meu sorvete?', e: '😭' },
+  paixao: { n: 'Coração', e: '💗' },
+  espiada: { n: 'Espiadinha', e: '👀' },
+  beijoca: { n: 'Marca de beijo', e: '👄' },
+  porco: { n: 'Porco bailarino', e: '🐽' },
+  reverencia: { n: 'Não sou digno!', e: '🙇' },
 };
+// Os 15 que vinham no MSN, refeitos do zero em 3D com personagens nossos (na ordem do MSN).
+const CLASSICOS = ['ideia', 'roqueiro', 'et', 'sorriso', 'gargalhada', 'bexigada', 'dancarino', 'casquinha', 'mosca', 'paixao', 'espiada', 'beijoca', 'porco', 'reverencia', 'toc'];
 
 // Figurinhas animadas próprias, no estilo "meme com legenda" de hoje em dia.
 // x = enfeite que aparece em volta (xa: sobe, cai, pisca, orbita); c = cor do fundo (senão vem da paleta).
@@ -290,6 +304,7 @@ const Sound = {
   },
   // Saída com reforço de volume e um limitador na frente (bem mais alto, sem estourar/distorcer).
   saida() {
+    if (this.desvio) return this.desvio;
     const c = this.ctx;
     if (!this.mestre || this.mestre.context !== c) {
       const lim = c.createDynamicsCompressor();
@@ -386,8 +401,10 @@ const Sound = {
     s.start(t0, Math.random() * 1.5);
     s.stop(t0 + dur + 0.05);
   },
+  // Os winks saem por um canal só deles: dá para calar no meio (Esc) sem mexer nos outros sons.
+  calaWink() { if (this.canalWink) { this.canalWink.disconnect(); this.canalWink = null; } },
   wink(key) {
-    if (this.pronto() && SONS_WINK[key]) try { SONS_WINK[key](this); } catch { /* sem áudio */ }
+    if (this.pronto() && SONS_WINK[key]) try { const g = this.ctx.createGain(); g.connect(this.saida()); this.canalWink = this.desvio = g; SONS_WINK[key](this); } catch { /* sem áudio */ } finally { this.desvio = null; }
   },
   assinatura(key) {
     if (!SONS_ASSIN[key]) return this.play('signin');
@@ -557,6 +574,89 @@ const SONS_WINK = {
   estrelas(s) { for (let i = 0; i < 10; i++) s.tone(1800 + Math.random() * 1600, 0.3 + i * 0.12, 0.25, 'sine', 0.05); },
   raio(s) { [[0.45, 0.9], [1.35, 1.9]].forEach(([t, d]) => { s.noise(t, 0.18, 0.3, 3000, 'highpass'); s.noise(t + 0.04, d, 0.32, 500, 'lowpass', 70); s.tone(50, t, 0.4, 'sine', 0.25); }); },
   bolo(s) { [[523, 0.8], [659, 0.95], [784, 1.1], [1046, 1.3]].forEach(([f, t], i) => s.tone(f, t, i === 3 ? 0.9 : 0.2, 'triangle', 0.1)); },
+  // ---- clássicos
+  roqueiro(s) {
+    [[0.55, 82.4], [0.8, 82.4], [1.05, 98], [1.42, 110]].forEach(([t, b], k) => { [1, 1.5, 2, 3].forEach(m => s.tone(b * m, t, k === 3 ? 0.7 : 0.22, 'sawtooth', 0.03)); s.noise(t, 0.05, 0.1, 5000, 'highpass'); });
+    s.glide(500, 1100, 1.75, 0.5, 'sawtooth', 0.03);
+    [2.32, 3.0].forEach((t, k) => { s.noise(t, 0.5 + k * 0.5, 0.35, 5000, 'lowpass', 300); s.tone(55, t, 0.4, 'sine', 0.3); [131, 185, 247].forEach(f => s.tone(f, t, 0.5 + k * 0.6, 'sawtooth', 0.03)); });
+    for (let i = 0; i < 9; i++) s.noise(3.1 + Math.random() * 1.1, 0.04, 0.09, 2200, 'bandpass');
+  },
+  et(s) {
+    for (let i = 0; i < 4; i++) s.glide(900 - i * 120, 620 - i * 90, i * 0.1, 0.12, 'sine', 0.06);
+    s.tone(70, 0.4, 0.2, 'sine', 0.28); s.noise(0.4, 0.3, 0.12, 700);
+    s.glide(240, 620, 1.05, 0.35, 'triangle', 0.06); s.noise(1.05, 0.35, 0.06, 3000, 'highpass');
+    for (let i = 0; i < 15; i++) { const f = 380 + Math.random() * 620; s.glide(f, f * (0.7 + Math.random() * 0.8), 1.5 + i * 0.125, 0.11, i % 3 ? 'triangle' : 'square', i % 3 ? 0.07 : 0.03); }
+    s.glide(620, 240, 3.55, 0.3, 'triangle', 0.06); s.tone(140, 3.85, 0.1, 'sine', 0.15);
+    for (let i = 0; i < 5; i++) s.glide(500 + i * 220, 760 + i * 260, 4.08 + i * 0.15, 0.16, 'sine', 0.06);
+  },
+  sorriso(s) {
+    s.glide(260, 760, 0.02, 0.3, 'sine', 0.09);
+    [[0.62, 170], [1.22, 210]].forEach(([t, f]) => s.glide(f, f * 2.4, t, 0.2, 'sine', 0.11));
+    [523, 659, 784].forEach((f, i) => s.tone(f, 1.32 + i * 0.07, 0.3, 'triangle', 0.06));
+    s.glide(300, 720, 1.9, 0.75, 'triangle', 0.05); s.noise(1.9, 0.7, 0.05, 900, 'bandpass', 1900);
+    [1568, 2093, 2637].forEach((f, i) => s.tone(f, 3.08 + i * 0.06, 0.5, 'sine', 0.08));
+    s.glide(900, 160, 3.9, 0.4, 'sine', 0.08);
+  },
+  gargalhada(s) {
+    for (let i = 0; i < 21; i++) { const f = 620 - (i % 7) * 28 + Math.floor(i / 7) * 40; s.glide(f, f * 0.74, 0.25 + i * 0.192, 0.13, 'square', 0.035); s.glide(f * 1.5, f * 1.1, 0.25 + i * 0.192, 0.1, 'triangle', 0.03); }
+    s.tone(80, 0.95, 0.15, 'sine', 0.25); s.noise(0.95, 0.12, 0.15, 500);
+    for (let i = 0; i < 8; i++) s.tone(100, 1.3 + i * 0.3, 0.06, 'sine', 0.14);
+  },
+  bexigada(s) {
+    [0.25, 0.67].forEach(t => { s.glide(300, 520, t, 0.16, 'sine', 0.05); s.tone(190, t + 0.4, 0.05, 'sine', 0.1); });
+    s.noise(1.5, 0.36, 0.12, 400, 'bandpass', 2400);
+    s.noise(1.86, 0.9, 0.36, 3400, 'lowpass', 260); s.tone(75, 1.86, 0.25, 'sine', 0.28); s.noise(1.9, 0.5, 0.12, 1800, 'highpass');
+    for (let i = 0; i < 9; i++) s.glide(720 - (i % 3) * 60, 560 - (i % 3) * 60, 2.6 + i * 0.16, 0.1, 'square', 0.03);
+    for (let i = 0; i < 9; i++) s.glide(1900, 1100, 2.3 + Math.random() * 1.7, 0.07, 'sine', 0.04);
+  },
+  dancarino(s) {
+    const T = 0.46, baixo = [110, 110, 131, 98], solo = [440, 523, 659, 523, 587, 659, 784, 659, 440];
+    for (let i = 0; i < 9; i++) {
+      const t = 0.12 + i * T;
+      s.glide(160, 45, t, 0.17, 'sine', 0.35); s.noise(t + T / 2, 0.04, 0.09, 7500, 'highpass');
+      if (i % 2) s.noise(t, 0.12, 0.14, 1900, 'bandpass');
+      s.tone(baixo[i % 4], t + T / 2, T * 0.42, 'sawtooth', 0.035);
+      s.tone(solo[i], t + T / 4, 0.12, 'square', 0.022); s.tone(solo[i] * 1.5, t + T * 0.75, 0.1, 'square', 0.016);
+    }
+  },
+  casquinha(s) {
+    s.glide(500, 700, 0.6, 0.2, 'sine', 0.04); s.glide(520, 740, 0.95, 0.2, 'sine', 0.04);
+    s.glide(900, 260, 1.55, 0.42, 'sine', 0.08); s.noise(1.98, 0.22, 0.28, 520, 'lowpass', 130); s.tone(85, 1.98, 0.12, 'sine', 0.2);
+    [2.35, 2.52].forEach(t => s.glide(560, 500, t, 0.12, 'triangle', 0.05));
+    for (let i = 0; i < 4; i++) { const t = 2.8 + i * 0.44; s.glide(700, 880, t, 0.14, 'sawtooth', 0.022); s.glide(880, 520, t + 0.14, 0.26, 'sawtooth', 0.026); s.glide(1400, 1040, t + 0.14, 0.24, 'triangle', 0.03); }
+  },
+  paixao(s) {
+    for (let i = 0; i < 17; i++) s.tone([1047, 1319, 1568, 1976, 2349][i % 5] * (i > 9 ? 1.5 : 1), 0.18 + i * 0.09, 0.3, 'sine', 0.035);
+    [523, 659, 784, 1047].forEach((f, i) => s.tone(f, 1.75 + i * 0.04, 1.1, 'triangle', 0.05));
+    [2.05, 2.75, 3.4].forEach(t => { s.tone(62, t, 0.16, 'sine', 0.34); s.tone(54, t + 0.2, 0.2, 'sine', 0.26); s.tone(1568, t + 0.05, 0.5, 'sine', 0.03); });
+    s.noise(3.95, 0.6, 0.08, 500, 'bandpass', 3500);
+  },
+  espiada(s) {
+    [0.2, 0.36].forEach(t => { s.tone(150, t, 0.06, 'sine', 0.2); s.noise(t, 0.04, 0.08, 1500); });
+    s.glide(280, 560, 0.55, 0.3, 'sine', 0.06); [659, 784].forEach((f, i) => s.tone(f, 1.05 + i * 0.12, 0.12, 'triangle', 0.05));
+    s.glide(600, 250, 1.76, 0.2, 'sine', 0.06);
+    [392, 523, 659, 784].forEach((f, i) => s.tone(f, 2.42 + i * 0.03, 0.5, 'sawtooth', 0.022)); s.glide(420, 980, 2.4, 0.2, 'sine', 0.08);
+    for (let i = 0; i < 5; i++) s.glide(700, 540, 2.95 + i * 0.16, 0.1, 'square', 0.025);
+    s.glide(700, 260, 3.98, 0.28, 'sine', 0.06);
+  },
+  beijoca(s) {
+    s.glide(300, 620, 0.35, 0.4, 'sine', 0.05); s.noise(0.72, 0.18, 0.05, 1200, 'bandpass', 3200);
+    s.glide(1500, 420, 0.92, 0.16, 'sine', 0.16); s.noise(0.92, 0.07, 0.2, 2600, 'highpass'); s.tone(110, 0.93, 0.15, 'sine', 0.22);
+    [1318, 1568, 2093, 2637, 3136].forEach((f, i) => s.tone(f, 1.05 + i * 0.1, 0.6, 'sine', 0.045));
+  },
+  porco(s) {
+    s.glide(1500, 320, 0, 0.4, 'sine', 0.09); s.tone(58, 0.42, 0.35, 'sine', 0.36); s.noise(0.42, 0.3, 0.2, 420); s.glide(260, 520, 0.5, 0.16, 'square', 0.03);
+    // Um passinho de balé, bem saltitante.
+    [659, 587, 659, 587, 659, 494].forEach((f, i) => { const t = 1.0 + i * 0.25; s.tone(f, t, 0.14, 'triangle', 0.08); s.tone(i % 2 ? 196 : 131, t, 0.1, 'sine', 0.1); });
+    for (let i = 0; i < 10; i++) s.tone(523 * 2 ** (i / 6), 2.5 + i * 0.09, 0.16, 'triangle', 0.05);
+    [523, 659, 784, 1047].forEach(f => s.tone(f, 3.5, 0.7, 'triangle', 0.05)); s.noise(3.5, 0.5, 0.08, 6000, 'highpass');
+    s.glide(300, 1500, 4.6, 0.36, 'sine', 0.08);
+  },
+  reverencia(s) {
+    for (let k = 0; k < 4; k++) { const t = 0.55 + k * 0.92; [262, 330, 392, 523].forEach(f => { s.glide(f * 1.12, f, t, 0.5, 'triangle', 0.035); s.glide(f, f * 1.12, t + 0.5, 0.38, 'triangle', 0.025); }); s.noise(t + 0.3, 0.1, 0.07, 500); }
+    [784, 988, 1175, 1568, 1976].forEach((f, i) => s.tone(f, 0.25 + i * 0.07, 0.8, 'sine', 0.04));
+    for (let i = 0; i < 8; i++) s.tone(2000 + Math.random() * 1800, 0.9 + i * 0.4, 0.3, 'sine', 0.025);
+  },
 };
 Sound.init();
 
@@ -717,7 +817,7 @@ $('#toLogin').onclick = () => setRegMode(false);
 function loginDp(avatar) {
   const el = $('#loginDp');
   el.className = 'dp xl st-on';
-  el.innerHTML = avatar ? `<img src="${esc(avatar)}" alt="">` : '<span class="ph">🙂</span>';
+  el.innerHTML = avatar ? `<img src="${esc(avatar)}" alt="">` : '<span class="ph">' + icone('smile') + '</span>';
 }
 $('#lfEmail').value = LS.get('lastEmail', '');
 loginDp(LS.get('lastAvatar', null));
@@ -1099,13 +1199,13 @@ function buildListWindow() {
         </div>
       </div>
       <div class="list-tabs" role="tablist">
-        <button data-tab="contacts" class="on" role="tab">👤 Contatos</button>
-        <button data-tab="servers" role="tab">🌐 Servidores <span id="srvBadge" class="badge hidden"></span></button>
+        <button data-tab="contacts" class="on" role="tab">${icone('user')} Contatos</button>
+        <button data-tab="servers" role="tab">${icone('globe')} Servidores <span id="srvBadge" class="badge hidden"></span></button>
       </div>
       <div class="list-tools">
         <input class="search" id="search" type="search" placeholder="Procurar contatos…" aria-label="Procurar contatos">
-        <button class="icon-btn" id="addBtn" title="Adicionar contato" aria-label="Adicionar contato">➕</button>
-        <button class="icon-btn" id="moreBtn" title="Menu" aria-label="Menu">☰</button>
+        <button class="icon-btn" id="addBtn" title="Adicionar contato" aria-label="Adicionar contato">${icone('plus')}</button>
+        <button class="icon-btn" id="moreBtn" title="Menu" aria-label="Menu">${icone('menu')}</button>
       </div>
       <div class="requests" id="requests"></div>
       <ul class="clist" id="clist"></ul>
@@ -1259,7 +1359,7 @@ function renderList() {
   const q = $('#search').value.trim().toLowerCase();
   const all = [...contacts.values()];
   if (!all.length) {
-    $('#clist').innerHTML = `<li class="list-empty"><span class="big">👋</span>Sua lista ainda está vazia.<br>Adicione amigos pelo código deles (tipo <b>nick#1234</b>) ou mande o seu convite.<br><br><button class="btn primary" data-act="add">➕ Adicionar contato</button></li>`;
+    $('#clist').innerHTML = `<li class="list-empty"><span class="big">👋</span>Sua lista ainda está vazia.<br>Adicione amigos pelo código deles (tipo <b>nick#1234</b>) ou mande o seu convite.<br><br><button class="btn primary" data-act="add">${icone('plus')} Adicionar contato</button></li>`;
     return;
   }
   const list = all.filter(c => !q || nomeLimpo(c.name).toLowerCase().includes(q) || c.email.includes(q) || (c.pm || '').toLowerCase().includes(q));
@@ -1290,12 +1390,35 @@ function renderList() {
 
 /* ============================================================ MENUS */
 let menuClose = null;
+// Linha do menu com opções lado a lado (seg) ou com um controle deslizante (faixa). O menu continua aberto.
+function linhaMenu(it) {
+  const l = document.createElement('div');
+  if (it.seg) {
+    l.className = 'ctx-seg';
+    l.innerHTML = `<span>${it.label}</span><div role="radiogroup" aria-label="${it.label}">${it.seg.map(([k, n, tt]) => `<button type="button" role="radio" data-k="${k}" title="${tt || n}">${n}</button>`).join('')}</div>`;
+    const marca = v => { for (const b of $$('button', l)) { b.classList.toggle('on', b.dataset.k === v); b.setAttribute('aria-checked', b.dataset.k === v); } };
+    marca(it.atual);
+    l.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { marca(b.dataset.k); it.action(b.dataset.k); } };
+  } else {
+    l.className = 'ctx-faixa';
+    l.innerHTML = `<button type="button" title="Ligar/desligar o som"></button><input type="range" min="0" max="100" aria-label="${it.label}" title="${it.label}"><b></b>`;
+    const [bt, r, n] = l.children;
+    const mostra = () => { bt.innerHTML = icone(+r.value ? 'volume' : 'mute'); n.textContent = r.value + '%'; };
+    let antes = it.faixa || 100;
+    r.value = it.faixa;
+    mostra();
+    r.oninput = () => { if (+r.value) antes = +r.value; mostra(); it.action(+r.value); };
+    bt.onclick = () => { r.value = +r.value ? 0 : antes; mostra(); it.action(+r.value); };
+  }
+  return l;
+}
 function showMenu(x, y, items) {
   hideMenu();
   const m = $('#menu');
   m.innerHTML = '';
   for (const it of items) {
     if (it === '-') { m.append(document.createElement('hr')); continue; }
+    if (it.seg || it.faixa) { m.append(linhaMenu(it)); continue; }
     if (it.header) { const h = document.createElement('div'); h.className = 'ctx-h'; h.innerHTML = it.header; m.append(h); continue; }
     const b = document.createElement('button');
     b.type = 'button';
@@ -1866,16 +1989,16 @@ function createConv(conv) {
     html: `
       <div class="chat-head"><div class="ch-text"><div class="ch-to"></div><div class="ch-pm"></div></div></div>
       <div class="chat-tools">
-        <button data-act="call" class="call-tool"><span class="ico">📞</span><span class="lbl">Chamada de voz</span></button>
-        <button data-act="video" class="call-tool"><span class="ico">🎥</span><span class="lbl">Vídeo</span></button>
-        <button data-act="nudge" class="nudge-tool" title="Chamar a atenção: sacode a janela e toca um som"><span class="ico">📳</span><span class="lbl">Chamar a atenção</span></button>
-        <button data-act="jogos" title="Jogo da Velha, Caça-Bandeiras, Roda da Decisão e clipe de voz"><span class="ico">🎮</span><span class="lbl">Jogos</span></button>
-        <button data-act="invite"><span class="ico">👥</span><span class="lbl">Convidar</span></button>
-        <button data-act="file"><span class="ico">📎</span><span class="lbl">Enviar arquivo</span></button>
-        <button data-act="image"><span class="ico">🖼️</span><span class="lbl">Imagem</span></button>
-        <button data-act="meme"><span class="ico">🎭</span><span class="lbl">Criar meme</span></button>
-        <button data-act="block" class="dm-only"><span class="ico">🚫</span><span class="lbl">Bloquear</span></button>
-        <button data-act="leave" class="group-only"><span class="ico">🚪</span><span class="lbl">Sair da conversa</span></button>
+        <button data-act="call" class="call-tool"><span class="ico">${icone('phone')}</span><span class="lbl">Chamada de voz</span></button>
+        <button data-act="video" class="call-tool"><span class="ico">${icone('video')}</span><span class="lbl">Vídeo</span></button>
+        <button data-act="nudge" class="nudge-tool" title="Chamar a atenção: sacode a janela e toca um som"><span class="ico">${icone('nudge')}</span><span class="lbl">Chamar a atenção</span></button>
+        <button data-act="jogos" title="Jogo da Velha, Caça-Bandeiras, Roda da Decisão e clipe de voz"><span class="ico">${icone('game')}</span><span class="lbl">Jogos</span></button>
+        <button data-act="invite"><span class="ico">${icone('users')}</span><span class="lbl">Convidar</span></button>
+        <button data-act="file"><span class="ico">${icone('clip')}</span><span class="lbl">Enviar arquivo</span></button>
+        <button data-act="image"><span class="ico">${icone('image')}</span><span class="lbl">Imagem</span></button>
+        <button data-act="meme"><span class="ico">${icone('meme')}</span><span class="lbl">Criar meme</span></button>
+        <button data-act="block" class="dm-only"><span class="ico">${icone('ban')}</span><span class="lbl">Bloquear</span></button>
+        <button data-act="leave" class="group-only"><span class="ico">${icone('exit')}</span><span class="lbl">Sair da conversa</span></button>
       </div>
       <div class="chat-main">
         <div class="chat-left">
@@ -1883,13 +2006,13 @@ function createConv(conv) {
           <div class="msgs" role="log" aria-live="polite"></div>
           <div class="compose">
             <div class="compose-tools">
-              <button class="icon-btn" data-act="emo" title="Emoticons">🙂</button>
-              <button class="icon-btn" data-act="wink" title="Winks">😉</button>
-              <button class="icon-btn" data-act="sticker" title="Figurinhas">🗿</button>
+              <button class="icon-btn" data-act="emo" title="Emoticons">${icone('smile')}</button>
+              <button class="icon-btn" data-act="wink" title="Winks">${icone('wink')}</button>
+              <button class="icon-btn" data-act="sticker" title="Figurinhas">${icone('sticker')}</button>
               <button class="icon-btn gif-btn" data-act="gif" title="GIFs">GIF</button>
-              <button class="icon-btn" data-act="nudge" title="Chamar a atenção (nudge)">📳</button>
-              <button class="icon-btn" data-act="voz" title="Clipe de voz (até 15 s) — ou segure F2">🎤</button>
-              <button class="icon-btn" data-act="ink" title="Desenho à mão">✏️</button>
+              <button class="icon-btn" data-act="nudge" title="Chamar a atenção (nudge)">${icone('nudge')}</button>
+              <button class="icon-btn" data-act="voz" title="Clipe de voz (até 15 s) — ou segure F2">${icone('mic')}</button>
+              <button class="icon-btn" data-act="ink" title="Desenho à mão">${icone('edit')}</button>
               <span class="sep"></span>
               <button class="icon-btn aa" data-act="font" title="Fonte">Aa</button>
             </div>
@@ -2096,7 +2219,7 @@ function acoesHtml(m, old) {
   const b = [];
   if (RESPONDIVEIS.has(m.type)) b.push('<button data-act="reply" title="Responder">↩</button>');
   if (ENCAMINHAVEIS.has(m.type)) b.push('<button data-act="fwd" title="Encaminhar">↪</button>');
-  if (!old) b.push('<button class="emo-b" data-act="react" title="Reagir">😊</button>');
+  if (!old) b.push('<button class="emo-b" data-act="react" title="Reagir">' + icone('smile') + '</button>');
   return b.length ? `<div class="m-acts">${b.join('')}</div>` : '';
 }
 // Resumo de uma mensagem em uma linha (citação e barra "respondendo a").
@@ -2204,7 +2327,7 @@ function bandeirasHtml(cv, m) {
   const casas = [...m.abertas].map((c, i) => {
     const ult = i === m.ultima ? ' ult' : '';
     if (c === '.') return `<button class="cb-casa" data-act="velhaJogar" data-pos="${i}" ${minhaVez ? '' : 'disabled'} aria-label="Casa fechada"></button>`;
-    if (c === 'x' || c === 'o') return `<span class="cb-casa cb-band cb-${c}${ult}" aria-label="Bandeira de ${c === 'x' ? 'azul' : 'vermelho'}">🚩</span>`;
+    if (c === 'x' || c === 'o') return `<span class="cb-casa cb-band cb-${c}${ult}" aria-label="Bandeira de ${c === 'x' ? 'azul' : 'vermelho'}">${icone('flag')}</span>`;
     return `<span class="cb-casa cb-ab n${c}${ult}">${c === '0' ? '' : c}</span>`;
   }).join('');
   return `<div class="jogo-card jogo-band" data-jogo="${esc(m.id)}"><div class="jg-tit">🚩 Caça-Bandeiras <small>· quem achar 13 ganha</small></div>
@@ -2311,7 +2434,7 @@ function vozBarra(cv) {
   $('.vz-prog i', b).style.width = (s / 15) * 100 + '%';
 }
 function vozHtml(m) {
-  return `<div class="voz-card"><span class="vz-ic" aria-hidden="true">🎤</span><audio controls preload="none" src="${fileUrl(m.fileId)}" aria-label="Clipe de voz"></audio><span class="vz-dur">0:${pad(m.dur || 0)}</span></div>`;
+  return `<div class="voz-card"><span class="vz-ic" aria-hidden="true">${icone('mic')}</span><audio controls preload="none" src="${fileUrl(m.fileId)}" aria-label="Clipe de voz"></audio><span class="vz-dur">0:${pad(m.dur || 0)}</span></div>`;
 }
 // Segurar F2 grava; soltar envia (como no MSN 7.5).
 function conversaAtiva() {
@@ -2420,16 +2543,16 @@ function fileCardHtml(cv, m) {
   const mine = m.from === me.email;
   const st = cv.fileState[m.file.id];
   let actions;
-  if (mine) actions = st === undefined ? `<span class="fs">Aguardando ${cv.group ? 'alguém' : nameHtml(person(others(cv)[0], cv).name)} aceitar…</span>` : st ? '<span class="fs">✅ Transferência aceita</span>' : '<span class="fs">❌ Transferência recusada</span>';
+  if (mine) actions = st === undefined ? `<span class="fs">Aguardando ${cv.group ? 'alguém' : nameHtml(person(others(cv)[0], cv).name)} aceitar…</span>` : st ? '<span class="fs">' + icone('check') + ' Transferência aceita</span>' : '<span class="fs">' + icone('velha') + ' Transferência recusada</span>';
   else actions = st === undefined
     ? `<button class="btn primary" data-act="accept" data-msg="${m.id}">Aceitar</button><button class="btn" data-act="decline" data-msg="${m.id}">Recusar</button>`
-    : st ? `<button class="btn" data-act="download" data-msg="${m.id}">⬇️ Baixar de novo</button>` : '<span class="fs">Você recusou este arquivo.</span>';
+    : st ? `<button class="btn" data-act="download" data-msg="${m.id}">${icone('download')} Baixar de novo</button>` : '<span class="fs">Você recusou este arquivo.</span>';
   return `<div class="filecard" data-ref="${esc(m.file.id)}"><span class="fi">📄</span><div style="min-width:0">
     <div class="fn">${esc(m.file.name)}</div><div class="fs">${fmtSize(m.file.size)}${mine ? '' : ` · ${nameHtml(person(m.from, cv).name)} quer te enviar este arquivo`}</div>
     <div class="fa">${actions}</div></div></div>`;
 }
 function contentHtml(cv, m) {
-  if (m.removed) return '<span class="m-removed">🚫 Mensagem removida pela moderação</span>';
+  if (m.removed) return '<span class="m-removed">' + icone('ban') + ' Mensagem removida pela moderação</span>';
   switch (m.type) {
     case 'text': return `<span style="${fontStyle(m.font)}">${richText(m.text)}</span>`;
     case 'image': return `<img class="m-img" src="${fileUrl(m.fileId)}" alt="${m.meme ? 'Meme' : 'Imagem'}" loading="lazy" ${m.w && m.h ? `width="${m.w}" height="${m.h}" style="aspect-ratio:${m.w}/${m.h};height:auto"` : ''}>`;
@@ -2501,7 +2624,7 @@ function appendMsg(cv, m, fromHistory = false) {
     } else if (m.type === 'wink') {
       const w = infoWink(m);
       const fid = winkProprio(m.wink) ? m.wink.slice(2) : '';
-      const guardar = fid && !mine && !(me.winks || []).some(x => x.id === fid) ? ` · <button data-act="winkGuardar" data-file="${esc(fid)}">＋ Guardar</button>` : '';
+      const guardar = fid && !mine && !(me.winks || []).some(x => x.id === fid) ? ` · <button data-act="winkGuardar" data-file="${esc(fid)}">${icone('plus')} Guardar</button>` : '';
       sysLine(cv, `${mine ? 'Você enviou' : `${nameHtml(p.name)} enviou`} um wink: <span class="emo">${w.e}</span> ${esc(w.n)} · <button data-act="replay" data-wink="${esc(m.wink)}">▶ Rever</button>${guardar}`, '', old);
     } else if (m.type === 'sys') {
       const who = nameHtml(person(m.who, cv).name);
@@ -2698,22 +2821,22 @@ function emoPicker(cv, anchor) {
 
 function winkPicker(cv, anchor) {
   openPicker(anchor, `
-    <div class="picker-h"><b>Winks</b><span style="font-size:11px;color:var(--faint)">aparecem na tela toda!</span></div>
-    <div class="picker-tabs"><button class="on" data-tab="b">MSN 2026</button><button data-tab="m">Meus winks</button></div>
+    <div class="picker-h"><b>Winks</b><span class="wk-dica">aparecem na tela toda; pode mandar vários!</span></div>
+    <div class="picker-tabs"><button data-tab="c">Clássicos</button><button data-tab="b">MSN 2026</button><button data-tab="m">Meus winks</button></div>
     <div class="picker-body"><div class="wink-grid" id="wkGrid"></div></div>
-    <div class="picker-foot"><span>Suba um GIF ou vídeo seu e ele vira wink!</span><button class="link" data-act2="novo">＋ Adicionar</button></div>`, p => {
+    <div class="picker-foot"><span>Suba um GIF ou vídeo seu e ele vira wink!</span><button class="link" data-act2="novo">${icone('plus')} Adicionar</button></div>`, p => {
     const grid = $('#wkGrid', p);
-    let tab = LS.get('abaWinks', 'b');
+    let tab = LS.get('abaWinks', 'c');
     const show = t => {
       tab = t;
       LS.set('abaWinks', t);
       $$('.picker-tabs button', p).forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-      if (t === 'b') grid.innerHTML = Object.entries(WINKS).map(([k, w]) => `<button data-w="${k}"><span class="wk-ic"><img src="${arqWink(k, 'webp')}" alt="${w.e}" loading="lazy"></span>${esc(w.n)}</button>`).join('');
-      else grid.innerHTML = `<button class="stk-new" data-act2="novo"><span>➕</span>Adicionar</button>` +
+      if (t !== 'm') grid.innerHTML = (t === 'c' ? CLASSICOS : Object.keys(WINKS).filter(k => !CLASSICOS.includes(k))).map(k => [k, WINKS[k]]).map(([k, w]) => `<button data-w="${k}"><span class="wk-ic"><img src="${arqWink(k, 'webp')}" alt="${w.e}" loading="lazy"></span>${esc(w.n)}</button>`).join('');
+      else grid.innerHTML = `<button class="stk-new" data-act2="novo"><span>${icone('plus')}</span>Adicionar</button>` +
         (me.winks || []).map(w => `<button data-w="u-${esc(w.id)}" title="${esc(w.n)}" class="wk-meu">${miniWink(w)}<b>${esc(w.n)}</b><span class="stk-del" data-wdel="${esc(w.id)}" title="Tirar dos meus winks">✕</span></button>`).join('');
     };
-    show(tab === 'm' ? 'm' : 'b');
-    grid.addEventListener('error', e => { if (e.target.matches?.('.wk-ic img')) e.target.replaceWith(e.target.alt); }, true); // sem miniatura: emoji
+    show(['b', 'm'].includes(tab) ? tab : 'c');
+    grid.addEventListener('error', e => { if (e.target.matches?.('.wk-ic img')) e.target.closest('button').remove(); }, true); // este servidor (ainda) não tem o wink
     grid.addEventListener('pointerover', e => { const w = e.target.closest('[data-w]')?.dataset.w; if (WINKS[w]) baixaWink(w).catch(() => {}); }); // já vai baixando o que está debaixo do mouse
     p.addEventListener('click', e => {
       const t = e.target.closest('[data-tab]');
@@ -2723,9 +2846,11 @@ function winkPicker(cv, anchor) {
       if (del) { e.stopPropagation(); send({ t: 'winkDel', fileId: del.dataset.wdel }); me.winks = (me.winks || []).filter(x => x.id !== del.dataset.wdel); return show(tab); }
       const b = e.target.closest('[data-w]');
       if (!b) return;
-      send({ t: 'wink', conv: cv.id, wink: b.dataset.w });
-      tocarWink(b.dataset.w);
-      closePicker();
+      // A janelinha fica aberta: dá para mandar vários em seguida (eles tocam um atrás do outro).
+      if (!mandarWink(cv, b.dataset.w)) return;
+      b.classList.remove('foi');
+      void b.offsetWidth;
+      b.classList.add('foi');
     });
   });
 }
@@ -2755,7 +2880,7 @@ function winkNovoModal(cv) {
       const id = await upload(arq, { kind: 'wink', name: nome });
       send({ t: 'winkAdd', fileId: id });
       me.winks = [{ id, n: nome, v: arq.type.startsWith('video/') }, ...(me.winks || [])];
-      if (enviar && cv) { send({ t: 'wink', conv: cv.id, wink: 'u-' + id }); tocarWink('u-' + id); }
+      if (enviar && cv) mandarWink(cv, 'u-' + id);
       else toast({ icon: '🎞️', title: 'Wink salvo!', text: 'Está em Winks → Meus winks.' });
       closeModal();
     } catch (e) { toast({ icon: '⚠️', title: 'Ops', text: esc(e.message) }); b.disabled = false; }
@@ -2763,7 +2888,7 @@ function winkNovoModal(cv) {
   modal({
     title: '🎞️ Novo wink', sub: 'Escolha um GIF ou um vídeo curto. Quando você mandar, ele toca na tela inteira de quem receber, com som (vídeo).',
     body: `<div class="wk-palco" id="wkPalco"><span>Nenhum arquivo ainda 👇</span></div>
-      <div class="row"><button class="btn" id="wkEscolher">📁 Escolher GIF ou vídeo</button></div>
+      <div class="row"><button class="btn" id="wkEscolher">${icone('folder')} Escolher GIF ou vídeo</button></div>
       <label class="field"><span>Nome do wink</span><input id="wkNome" class="input" maxlength="40" placeholder="ex.: Gordinho do pum"></label>
       <p class="hint">GIF, WEBP, PNG, JPG, MP4 ou WEBM · até 6 MB · vídeo até 15 s. Só suba o que você pode compartilhar; quem receber pode guardar e reenviar.</p>`,
     actions: [
@@ -2815,7 +2940,7 @@ function duracaoGif(buf) {
   }
   return t;
 }
-async function playWinkProprio(fid, tk) {
+async function playWinkProprio(fid, tk, proximo) {
   tk = tk || fk;
   const L = $('#winkLayer');
   // A caixa entra na camada na hora (a camada de tela inteira só "acaba" quando ela sai).
@@ -2827,9 +2952,11 @@ async function playWinkProprio(fid, tk) {
   const fim = () => {
     if (fechou) return;
     fechou = true;
+    proximo?.();
     const a = caixa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
     a.onfinish = () => { caixa.remove(); if (url) URL.revokeObjectURL(url); };
   };
+  tocandoWink.fim = fim;
   setTimeout(fim, 16000); // segurança
   let blob;
   try {
@@ -2864,14 +2991,14 @@ function stickerPicker(cv, anchor) {
     <div class="picker-h"><b>Figurinhas</b></div>
     <div class="picker-tabs"><button class="on" data-tab="b">Pacote MSN 2026</button><button data-tab="m">Minhas figurinhas</button></div>
     <div class="picker-body"><div class="stk-grid" id="stkGrid"></div></div>
-    <div class="picker-foot"><span>Dica: faça figurinhas com suas fotos!</span><button class="link" data-act2="new">＋ Criar</button></div>`, p => {
+    <div class="picker-foot"><span>Dica: faça figurinhas com suas fotos!</span><button class="link" data-act2="new">${icone('plus')} Criar</button></div>`, p => {
     const grid = $('#stkGrid', p);
     let tab = 'b';
     const show = t => {
       tab = t;
       $$('.picker-tabs button', p).forEach(b => b.classList.toggle('on', b.dataset.tab === t));
       if (t === 'b') grid.innerHTML = STICKERS.map(s => `<button data-key="${s.key}" title="${esc(s.cap || s.e)}">${stickerHtml({ key: s.key }, true)}</button>`).join('');
-      else grid.innerHTML = `<button class="stk-new" data-act2="new"><span>➕</span>Criar</button>` +
+      else grid.innerHTML = `<button class="stk-new" data-act2="new"><span>${icone('plus')}</span>Criar</button>` +
         (me.stickers || []).map(id => `<button data-file="${esc(id)}">${stickerHtml({ fileId: id }, true)}<span class="stk-del" data-del="${esc(id)}" title="Remover">✕</span></button>`).join('');
     };
     show('b');
@@ -2894,7 +3021,7 @@ function gifPicker(cv, anchor) {
     <div class="picker-h"><input class="input" id="gifQ" placeholder="Buscar GIFs…" ${gifsEnabled ? '' : 'disabled'}></div>
     <div class="picker-tabs"><button class="on" data-tab="gifs">GIFs</button><button data-tab="stickers">Stickers animados</button></div>
     <div class="picker-body" id="gifBody"></div>
-    <div class="picker-foot"><span>${gifsEnabled ? 'Powered by GIPHY' : 'Também dá pra enviar um GIF seu'}</span><button class="link" data-act2="upload">📁 Enviar do PC</button></div>`, p => {
+    <div class="picker-foot"><span>${gifsEnabled ? 'Powered by GIPHY' : 'Também dá pra enviar um GIF seu'}</span><button class="link" data-act2="upload">${icone('folder')} Enviar do PC</button></div>`, p => {
     const body = $('#gifBody', p);
     let type = 'gifs';
     let timer;
@@ -3035,7 +3162,7 @@ function inkModal(cv) {
     title: '✏️ Desenho à mão', wide: true, sub: 'Desenhe com o mouse, a caneta ou o dedo e mande na conversa.',
     body: `<div class="ink-barra">${CORES.map((k, i) => `<button type="button" class="nk-cor ${i ? '' : 'on'}" data-cor="${k}" style="background:${k}" aria-label="Cor"></button>`).join('')}
         <span class="sep"></span>${[2, 4, 8, 14].map(n => `<button type="button" class="ink-esp ${n === 4 ? 'on' : ''}" data-esp="${n}" aria-label="Espessura ${n}"><i style="width:${n + 2}px;height:${n + 2}px"></i></button>`).join('')}
-        <span class="sep"></span><button type="button" class="nk-bt" data-borracha="1">🧽 Borracha</button><button type="button" class="nk-bt" data-desfazer="1">↶ Desfazer</button><button type="button" class="nk-bt" data-limpar="1">🗑️ Limpar</button></div>
+        <span class="sep"></span><button type="button" class="nk-bt" data-borracha="1">${icone('eraser')} Borracha</button><button type="button" class="nk-bt" data-desfazer="1">↶ Desfazer</button><button type="button" class="nk-bt" data-limpar="1">${icone('trash')} Limpar</button></div>
       <div class="ink-palco"></div>`,
     actions: [{ label: 'Cancelar' }, { label: 'Enviar', cls: 'primary', action: async (m, b) => {
       if (!tracos.length) return toast({ icon: '✏️', title: 'Desenho', text: 'Desenhe alguma coisa primeiro. 🙂' });
@@ -3083,7 +3210,7 @@ function memeModal(cv) {
     title: '🎭 Criar meme', wide: true, sub: 'Use uma foto sua ou um dos fundos prontos, escreva e mande.',
     body: `<div class="meme-stage" id="mmStage"></div>
       <div class="row" id="mmBgs">${MEME_BG.map((b, i) => `<button class="swatch" data-bg="${i}" style="background:${accentCss(b.a)};font-size:22px;font-family:var(--emoji)">${b.e}</button>`).join('')}
-        <button class="btn" id="mmPick">📁 Usar minha imagem</button></div>
+        <button class="btn" id="mmPick">${icone('folder')} Usar minha imagem</button></div>
       <label class="field"><span>Texto de cima</span><input id="mmTop" class="input" maxlength="120" placeholder="QUANDO O MSN VOLTA EM 2026"></label>
       <label class="field"><span>Texto de baixo</span><input id="mmBot" class="input" maxlength="120" placeholder="E TODO MUNDO AINDA TÁ ONLINE"></label>`,
     actions: [
@@ -3166,7 +3293,7 @@ function stickerMakerModal(cv) {
   modal({
     title: '🗿 Criar figurinha', sub: 'Escolha uma foto, coloque uma legenda e pronto. GIFs continuam animados (sem legenda).',
     body: `<div class="meme-stage" id="skStage"></div>
-      <div class="row"><button class="btn" id="skPick">📁 Escolher imagem</button>
+      <div class="row"><button class="btn" id="skPick">${icone('folder')} Escolher imagem</button>
         <button class="toggle on" data-shape="free" title="Original">▭</button><button class="toggle" data-shape="round" title="Arredondada">▢</button><button class="toggle" data-shape="circle" title="Círculo">◯</button></div>
       <label class="field"><span>Legenda (opcional)</span><input id="skCap" class="input" maxlength="40" placeholder="ex.: kkkkk"></label>`,
     actions: [
@@ -3220,26 +3347,43 @@ window.chrome?.webview?.addEventListener('message', e => {
 });
 // Cada wink é uma cena 3D feita no Blender (winks3d/), num vídeo de duas metades: em cima a cor, embaixo a
 // transparência. Aqui a placa de vídeo junta as duas num <canvas> transparente por cima de tudo.
-const WINKS_V = '1'; // aumente ao trocar os vídeos (eles ficam guardados no navegador por 1 ano)
-const arqWink = (key, ext) => `winks/${key}.${ext}?v=${WINKS_V}`;
+// Os vídeos ficam guardados no navegador por 1 ano: ao trocar um wink, aumente o número dele aqui (só ele é baixado de novo).
+const WINKS_V = 2, WINKS_REFEITOS = { gol: 3 };
+const arqWink = (key, ext) => `winks/${key}.${ext}?v=${WINKS_REFEITOS[key] || WINKS_V}`;
 const videosWink = new Map();
-function baixaWink(key) {
-  let v = videosWink.get(key);
+function baixaArq(key, ext) {
+  const nome = key + '.' + ext;
+  let v = videosWink.get(nome);
   if (!v) {
-    v = fetch(arqWink(key, 'mp4')).then(r => { if (!r.ok) throw new Error('sem vídeo'); return r.blob(); }).then(b => URL.createObjectURL(b));
-    v.catch(() => videosWink.delete(key));
-    videosWink.set(key, v);
+    v = fetch(arqWink(key, ext)).then(r => { if (!r.ok) throw new Error('sem vídeo'); return r.blob(); }).then(b => URL.createObjectURL(b));
+    v.catch(() => videosWink.delete(nome));
+    videosWink.set(nome, v);
     for (const [k, u] of videosWink) { // só os últimos ficam na memória
-      if (videosWink.size <= 4) break;
+      if (videosWink.size <= 5) break;
       videosWink.delete(k);
       setTimeout(() => u.then(URL.revokeObjectURL, () => {}), 12000);
     }
   }
   return v;
 }
-function telaWink(caixa) {
+// Dois tamanhos: 1440p a 60 quadros, ou o leve (720p a 30) para celular, internet lenta e placa de vídeo fraca.
+let placaAguenta = navigator.mediaCapabilities?.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="avc1.640034"', width: 2560, height: 2880, bitrate: 2e7, framerate: 60 } })
+  .then(r => r.supported && r.smooth && r.powerEfficient, () => false) ?? Promise.resolve(false);
+async function baixaWink(key) {
+  const rede = navigator.connection || {};
+  const lento = Date.now() - LS.get('winkLento', 0) < 3 * 864e5;
+  if (lento || rede.saveData || Math.max(innerWidth, innerHeight) * devicePixelRatio < 1300 || !(await placaAguenta)) return baixaArq(key, 'leve.mp4').catch(() => baixaArq(key, 'mp4'));
+  // O grande demorou: baixa também o leve e toca o que chegar primeiro.
+  let chegou = false;
+  const cheio = baixaArq(key, 'mp4').then(u => { chegou = true; return u; }, () => baixaArq(key, 'leve.mp4'));
+  const leve = new Promise(r => setTimeout(r, 1800)).then(() => { if (chegou) return cheio; return baixaArq(key, 'leve.mp4').then(u => { if (!chegou) LS.set('winkLento', Date.now()); return u; }); });
+  return Promise.any([cheio, leve]);
+}
+function telaWink(caixa, larg, alt) {
   const cv = document.createElement('canvas');
-  cv.width = 1600; cv.height = 896;
+  // Do tamanho em que aparece (nunca maior que o vídeo): nítido sem gastar placa de vídeo à toa.
+  caixa.append(cv);
+  cv.width = Math.min(larg, Math.ceil((cv.clientWidth || innerWidth) * devicePixelRatio)); cv.height = Math.round(cv.width * alt / larg);
   const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
   const parte = (tipo, txt) => { const x = gl.createShader(tipo); gl.shaderSource(x, txt); gl.compileShader(x); return x; };
@@ -3258,15 +3402,52 @@ function telaWink(caixa) {
   gl.vertexAttribPointer(lugar, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const [k, x] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
-  caixa.append(cv);
+  gl.viewport(0, 0, cv.width, cv.height);
   return {
     desenha(v) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
     fecha() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }
-async function playWink(key, tk) {
-  if (winkProprio(key)) return playWinkProprio(key.slice(2), tk);
-  if (!WINKS[key]) return;
+// Vários em seguida tocam um atrás do outro (com alguém esperando, o atual já sai emendando no próximo).
+const filaWinks = [];
+let tocandoWink = null;
+function playWink(key, tk) {
+  if (!winkValido(key) || filaWinks.length >= 12) return;
+  filaWinks.push([key, tk]);
+  if (!tocandoWink) return proximoWink();
+  if (filaWinks.length <= 2 && !winkProprio(key)) baixaWink(key).catch(() => {}); // o próximo já vai chegando
+}
+function proximoWink() {
+  const [key, tk] = filaWinks.shift() || [];
+  tocandoWink = key ? {} : null;
+  if (!key) return;
+  if (filaWinks[0] && !winkProprio(filaWinks[0][0])) baixaWink(filaWinks[0][0]).catch(() => {});
+  if (MODO === 'tela') desktopPost({ type: 'telaViva', longo: winkProprio(key) }); // o app sabe que ainda tem o que mostrar
+  if (winkProprio(key)) playWinkProprio(key.slice(2), tk, proximoWink); else playWink3D(key, proximoWink);
+}
+function pararWinks() {
+  filaWinks.length = 0;
+  tocandoWink?.fim?.();
+  Sound.calaWink();
+}
+const enviosWink = [];
+function mandarWink(cv, key) {
+  const t = Date.now();
+  while (enviosWink.length && t - enviosWink[0] > 20000) enviosWink.shift();
+  if (enviosWink.length >= 10) { toast({ icon: '😉', title: 'Calma!', text: 'Espere um pouquinho para mandar mais winks.' }); return false; }
+  enviosWink.push(t);
+  send({ t: 'wink', conv: cv.id, wink: key });
+  tocarWink(key);
+  return true;
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (noApp() && telaInteira()) desktopPost({ type: 'telaParar' });
+  if (tocandoWink) pararWinks();
+  if (quadroCheio()) return sairCheia();
+  if (Call.tam === 'toda' && $('#menu').classList.contains('hidden') && !$('.modal')) tamanhoChamada(LS.get('tamChamada', 'media'), true);
+}, true);
+async function playWink3D(key, proximo) {
   // A caixa entra na camada na hora (a camada de tela inteira do app só "acaba" quando ela sai).
   const caixa = document.createElement('div');
   caixa.className = 'wk3d';
@@ -3276,9 +3457,11 @@ async function playWink(key, tk) {
   const fim = () => {
     if (acabou) return;
     acabou = true;
+    proximo();
     caixa.classList.add('sai');
     setTimeout(() => { tela?.fecha(); caixa.remove(); }, 260);
   };
+  tocandoWink.fim = fim;
   let comecou = false;
   const comeca = () => { if (!comecou) { comecou = true; caixa.classList.add('on'); Sound.wink(key); } };
   // Sem vídeo ou sem placa de vídeo: aparece a miniatura 3D parada (ou o emoji), com o som.
@@ -3300,17 +3483,22 @@ async function playWink(key, tk) {
   v.preload = 'auto';
   try {
     // Internet lenta: não deixa a pessoa esperando; aparece a miniatura (e o vídeo fica pronto para a próxima).
-    v.src = await Promise.race([baixaWink(key), new Promise((_, erro) => setTimeout(() => erro(new Error('demorou')), 5000))]);
-    tela = telaWink(caixa);
-    if (!tela) throw new Error('sem WebGL');
+    v.src = await Promise.race([baixaWink(key), new Promise((_, erro) => setTimeout(() => erro(new Error('demorou')), 6500))]);
     const quadro = () => {
-      if (acabou || !tela) return;
+      if (acabou) return;
+      if (!tela) { tela = telaWink(caixa, v.videoWidth, v.videoHeight / 2); if (!tela) return parado(); }
       tela.desenha(v);
       comeca();
+      if (filaWinks.length && v.duration - v.currentTime < 0.45) return fim();
       prox();
     };
     const prox = () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(quadro) : requestAnimationFrame(() => (v.readyState >= 2 && v.currentTime > 0 ? quadro() : prox())));
-    v.onended = fim;
+    v.onended = () => {
+      // Placa que não deu conta: das próximas vezes vai o leve.
+      const q = v.getVideoPlaybackQuality?.();
+      if (q && v.videoHeight > 2000 && q.totalVideoFrames > 60 && q.droppedVideoFrames > q.totalVideoFrames * 0.3 && !document.hidden) LS.set('winkLento', Date.now());
+      fim();
+    };
     setTimeout(fim, 7500); // segurança
     prox();
     await v.play();
@@ -3427,6 +3615,7 @@ const Call = {
   local: { mic: null, cam: null, screen: null, screenAudio: null },
   state: { mic: false, cam: false, screen: false, deaf: false },
   win: null, started: 0, timer: null, meter: null, actx: null, analysers: new Map(), tiles: new Map(), spot: null,
+  ver: new Map(), ocultas: new Set(), janelas: new Map(), semFaixa: false, // como você está vendo cada tela (só do seu lado)
 };
 const audioBox = document.createElement('div');
 audioBox.hidden = true;
@@ -3514,8 +3703,14 @@ function teardownCall() {
   clearInterval(Call.medidor);
   Call.analysers.clear();
   Call.tiles.clear();
+  for (const j of Call.janelas.values()) j.win.close();
+  Call.janelas.clear();
+  Call.ocultas.clear();
+  Call.ver.clear();
+  Call.semFaixa = false;
+  document.documentElement.classList.remove('so-chamada');
   Call.spot = null;
-  if (document.fullscreenElement && Call.win?.contains(document.fullscreenElement)) document.exitFullscreen?.();
+  sairCheia();
   if (Call.win) { Call.win.remove(); Call.win = null; }
   if (MODO === 'conversa' || MODO === 'servidor') { document.documentElement.classList.remove('em-chamada'); desktopPost({ type: 'chamada', ativa: false }); }
   refreshCallContexts();
@@ -3669,6 +3864,8 @@ async function prepareSenders(peer) {
   }));
 }
 async function onSignal(from, data) {
+  // A pessoa escondeu (ou voltou a ver) a sua tela: para de mandar só para ela (economiza a internet dos dois).
+  if (typeof data?.verTela === 'boolean') { const p = Call.peers.get(from); if (p) { p.semTela = !data.verTela; aplicarQualidade(); } return; }
   const peer = Call.peers.get(from) || addPeer({ peerId: from, email: '', mic: true, cam: false, screen: false }, false);
   const pc = peer.pc;
   try {
@@ -3692,6 +3889,15 @@ async function onSignal(from, data) {
     }
   } catch (e) { console.warn('rtc', e); }
 }
+// Volume de cada pessoa e do som da tela dela (só do seu lado; fica guardado).
+const chaveVol = (peer, role) => (role === 'screenAudio' ? 't:' : 'v:') + peer.info.email;
+const volumeDe = (peer, role) => clamp(LS.get('volumes', {})[chaveVol(peer, role)] ?? 100, 0, 100);
+function mudarVolume(peer, role, n) {
+  const v = LS.get('volumes', {});
+  if (n === 100) delete v[chaveVol(peer, role)]; else v[chaveVol(peer, role)] = n;
+  LS.set('volumes', v);
+  if (peer.audio[role]) peer.audio[role].volume = n / 100;
+}
 function attachPeerAudio(peer, role) {
   const t = peer.tracks[role];
   if (!t) return;
@@ -3699,6 +3905,7 @@ function attachPeerAudio(peer, role) {
   if (!a) { a = document.createElement('audio'); a.autoplay = true; a.playsInline = true; audioBox.append(a); peer.audio[role] = a; }
   a.srcObject = new MediaStream([t]);
   a.muted = Call.state.deaf;
+  a.volume = volumeDe(peer, role) / 100;
   const out = LS.get('outId', '');
   if (out && a.setSinkId) a.setSinkId(out).catch(() => {});
   a.play().catch(() => {});
@@ -3884,6 +4091,7 @@ function aplicarQualidade() {
         const e = prm.encodings[0];
         e.maxBitrate = peer.med?.relay ? Math.min(br, TETO_RELAY[role]) : br;
         e.maxFramerate = fps;
+        e.active = !(role === 'screen' && peer.semTela);
         e.scaleResolutionDownBy = role === 'screen' ? DEGRAUS[peer.degrau || 0] : 1;
         e.priority = e.networkPriority = role === 'screen' ? 'high' : comTela ? 'low' : 'medium'; // compartilhando, a tela vem primeiro
         prm.degradationPreference = pref;
@@ -4003,7 +4211,7 @@ async function callControl(c) {
 /* -------------------------------------------------- janela da chamada */
 // [comando, ícone ligado, ícone desligado, dica]
 const CALL_BTNS = [['mic', 'mic', 'micOff', 'Microfone'], ['cam', 'video', 'videoOff', 'Câmera'], ['screen', 'screen', 'screen', 'Compartilhar tela'],
-  ['deaf', 'headphones', 'deaf', 'Ensurdecer (parar de ouvir)'], ['settings', 'sliders', 'sliders', 'Dispositivos e qualidade'], ['leave', 'phoneDown', 'phoneDown', 'Sair da chamada']];
+  ['deaf', 'headphones', 'deaf', 'Ensurdecer (parar de ouvir)'], ['settings', 'sliders', 'sliders', 'Dispositivos e qualidade'], ['view', 'layout', 'layout', 'Tamanho e exibição'], ['leave', 'phoneDown', 'phoneDown', 'Sair da chamada']];
 const callBtnsHtml = (attr = 'data-c', only) => CALL_BTNS.filter(([c]) => !only || only.includes(c))
   .map(([c, i, , t]) => `<button class="cbtn ${c === 'leave' ? 'danger' : ''}" ${attr === 'data-c' ? '' : 'data-s="call"'} data-c="${c}" title="${t}" aria-label="${t}">${icone(i)}</button>`).join('');
 function syncCallBtns(root) {
@@ -4054,6 +4262,12 @@ function posicionar(list, x, y, w, h) {
     el.classList.toggle('mini', th < 96 || tw < 150);
   });
 }
+// Quadro em destaque: ocupa todo o espaço (a imagem dentro dele se ajusta como a pessoa escolheu).
+function encaixar(el, x, y, w, h) {
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  el.style.setProperty('--av', Math.round(clamp(Math.min(w, h) * 0.42, 34, 118)) + 'px');
+  el.classList.toggle('mini', h < 96 || w < 150);
+}
 function layoutCall() {
   const grid = Call.win && $('.call-grid', Call.win);
   if (!grid) return;
@@ -4061,8 +4275,13 @@ function layoutCall() {
   const tiles = [...Call.tiles.values()];
   const split = $('.call-split', grid);
   const spot = Call.spot && Call.tiles.get(Call.spot);
+  const soEla = !!spot && Call.semFaixa;
+  for (const t of tiles) t.classList.toggle('guardado', soEla && t !== spot);
+  requestAnimationFrame(() => tiles.forEach(aplicarVer));
+  if (soEla) { split.hidden = true; return encaixar(spot, 0, 0, W, H); }
   if (!spot || tiles.length < 2) {
     split.hidden = true;
+    if (tiles.length === 1) return encaixar(tiles[0], 0, 0, W, H);
     posicionar(tiles, 0, 0, W, H);
     return;
   }
@@ -4073,12 +4292,12 @@ function layoutCall() {
   split.dataset.lado = lado;
   if (lado === 'right') {
     const sw = Math.max(90, Math.round(W * frac)), mw = W - sw - GAP;
-    posicionar([spot], 0, 0, mw, H);
+    encaixar(spot, 0, 0, mw, H);
     posicionarFaixa(others, mw + GAP, 0, sw, H, 'col');
     Object.assign(split.style, { left: (mw + GAP / 2 - 6) + 'px', top: '0px', width: '12px', height: H + 'px' });
   } else {
     const sh = Math.max(70, Math.round(H * frac)), mh = H - sh - GAP;
-    posicionar([spot], 0, 0, W, mh);
+    encaixar(spot, 0, 0, W, mh);
     posicionarFaixa(others, 0, mh + GAP, W, sh, 'row');
     Object.assign(split.style, { left: '0px', top: (mh + GAP / 2 - 6) + 'px', width: W + 'px', height: '12px' });
   }
@@ -4112,15 +4331,266 @@ function ligarDivisoria(grid) {
   });
   split.addEventListener('dblclick', () => { LS.del('faixaChamada'); layoutCall(); });
 }
-// Botões de cada quadro: destacar, janelinha flutuante (redimensionável) e tela cheia.
-async function acaoQuadro(t, acao) {
-  const v = $('video', t);
-  if (acao === 'pin') { Call.spot = Call.spot === t.dataset.key ? null : t.dataset.key; Call.autoSpot = false; renderCallUi(); }
+/* ------------------------- cada um vê do seu jeito (nada disso muda para quem compartilha)
+   Tamanho da chamada, imagem inteira/preenchida/100%, zoom com a rodinha, arrastar, esconder, volume,
+   outra janela, janelinha por cima de tudo e tela cheia.                                              */
+const ehTela = k => k.startsWith('s:');
+const parDe = k => Call.peers.get(k.slice(2));
+const donoDe = k => (k === 'me' || k === 's:me' ? me : person(parDe(k)?.info.email || ''));
+const nomeQuadro = k => (k === 's:me' ? 'Sua tela' : ehTela(k) ? `Tela de ${nameHtml(donoDe(k).name)}` : nameHtml(donoDe(k).name));
+function verDe(k) {
+  let v = Call.ver.get(k);
+  if (!v) Call.ver.set(k, v = { modo: ehTela(k) ? 'caber' : 'encher', z: 1, x: 0, y: 0 });
+  return v;
+}
+// Põe a imagem no lugar dentro do quadro (que pode estar na chamada ou em outra janela).
+function aplicarVer(el) {
+  const s = verDe(el.dataset.key), v = $('video', el);
+  const cw = el.clientWidth, ch = el.clientHeight;
+  el.classList.toggle('encher', s.modo === 'encher');
+  el.classList.toggle('caber', s.modo !== 'encher');
+  const k = v.videoWidth && cw && ehTela(el.dataset.key) && s.modo !== 'encher' ? Math.min(cw / v.videoWidth, ch / v.videoHeight) : 0;
+  const z = !k ? 1 : s.modo === 'real' ? 1 / (k * (el.ownerDocument.defaultView?.devicePixelRatio || 1)) : s.modo === 'livre' ? s.z : 1;
+  const mx = Math.max(0, (v.videoWidth * k * z - cw) / 2), my = Math.max(0, (v.videoHeight * k * z - ch) / 2);
+  s.x = clamp(s.x, -mx, mx);
+  s.y = clamp(s.y, -my, my);
+  v.style.transform = z === 1 && !s.x && !s.y ? '' : `translate(${s.x}px, ${s.y}px) scale(${z})`;
+  el.classList.toggle('arrasta', mx > 0 || my > 0);
+  const zb = $('.tile-zoom', el);
+  if (zb) { zb.hidden = Math.abs(z - 1) < 0.01; if (k) zb.firstChild.textContent = `${Math.round(z * k * 100 * (el.ownerDocument.defaultView?.devicePixelRatio || 1))}%`; }
+  return z;
+}
+function mudarVer(k, modo) {
+  Object.assign(verDe(k), { modo, z: 1, x: 0, y: 0 });
+  for (const el of [Call.tiles.get(k), Call.janelas.get(k)?.el]) if (el) aplicarVer(el);
+}
+// Zoom com a rodinha (no ponto do mouse) e arrastar para passear pela tela.
+function ligarZoom(el) {
+  const s = () => verDe(el.dataset.key);
+  const vale = () => ehTela(el.dataset.key) && el.classList.contains('has-video') && (el.classList.contains('spot') || el.classList.contains('solto') || quadroCheio() === el);
+  el.addEventListener('wheel', e => {
+    if (!vale()) return;
+    e.preventDefault();
+    const st = s();
+    const z0 = st.modo === 'encher' ? 1 : aplicarVer(el);
+    const z1 = clamp(z0 * Math.exp(-clamp(e.deltaY, -240, 240) * 0.0016), 1, 10);
+    const r = el.getBoundingClientRect();
+    const px = e.clientX - r.left - r.width / 2, py = e.clientY - r.top - r.height / 2;
+    Object.assign(st, { modo: z1 < 1.02 ? 'caber' : 'livre', z: z1, x: px - (px - st.x) * z1 / z0, y: py - (py - st.y) * z1 / z0 });
+    aplicarVer(el);
+  }, { passive: false });
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !vale() || !el.classList.contains('arrasta') || e.target.closest('button, input')) return;
+    const st = s(), x0 = e.clientX - st.x, y0 = e.clientY - st.y, ini = [e.clientX, e.clientY];
+    let moveu = false;
+    const mover = ev => {
+      if (!moveu && Math.hypot(ev.clientX - ini[0], ev.clientY - ini[1]) < 4) return;
+      if (!moveu) { moveu = true; el.setPointerCapture(e.pointerId); el.classList.add('arrastando'); }
+      st.x = ev.clientX - x0;
+      st.y = ev.clientY - y0;
+      aplicarVer(el);
+    };
+    const soltar = () => {
+      el.removeEventListener('pointermove', mover);
+      el.classList.remove('arrastando');
+      if (moveu) { el._arrastou = true; setTimeout(() => { el._arrastou = false; }, 0); }
+    };
+    el.addEventListener('pointermove', mover);
+    el.addEventListener('pointerup', soltar, { once: true });
+    el.addEventListener('pointercancel', soltar, { once: true });
+  });
+  $('video', el).addEventListener('resize', () => aplicarVer(el)); // quem compartilha trocou de janela ou de qualidade
+}
+
+// Tamanho da chamada: no app divide a janela com a conversa; no navegador é a própria janela da chamada.
+const TAMANHOS = { pequena: ['Pequena', 34, 40, 0.34], media: ['Média', 0, 0, 0.26], grande: ['Grande', 72, 76, 0.18], toda: ['Tudo', 100, 100, 0.16] };
+function tamanhoChamada(k, daPessoa) {
+  if (!Call.win) return;
+  if (!TAMANHOS[k]) k = 'media';
+  const [, larg, alt, faixa] = TAMANHOS[k], raiz = document.documentElement;
+  Call.tam = k;
+  if (daPessoa) { if (k !== 'toda') LS.set('tamChamada', k); LS.del('divisaChamada'); LS.set('faixaChamada', faixa); }
+  if (raiz.classList.contains('em-chamada')) {
+    raiz.classList.toggle('so-chamada', k === 'toda');
+    const d = LS.get('divisaChamada', null) || {};
+    raiz.style.setProperty('--lcall', d.l ? d.l + 'vw' : larg && k !== 'toda' ? larg + 'vw' : 'clamp(300px, 46vw, 620px)');
+    raiz.style.setProperty('--acall', d.a ? d.a + 'vh' : alt && k !== 'toda' ? alt + 'vh' : '56vh');
+  } else if (daPessoa) {
+    const W = innerWidth, H = innerHeight - 68;
+    const [w, h] = { pequena: [480, 340], media: [820, 540], grande: [W * 0.84, H * 0.9], toda: [W - 8, H] }[k].map((n, i) => Math.round(Math.min(n, i ? H : W - 8)));
+    Object.assign(Call.win.style, { width: w + 'px', height: h + 'px', left: Math.round((W - w) / 2) + 'px', top: Math.round((H - h) / 2) + 'px' });
+  }
+  layoutCall();
+}
+// Arrastar a borda entre a chamada e a conversa (app).
+function ligarBordaChamada() {
+  const b = document.createElement('div');
+  b.className = 'call-borda';
+  b.title = 'Arraste para mudar o tamanho da chamada (duplo clique volta ao padrão)';
+  Call.win.append(b);
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    b.classList.add('arrastando');
+    const mover = ev => {
+      const d = LS.get('divisaChamada', null) || {};
+      if (innerWidth > 720) d.l = +clamp((innerWidth - ev.clientX) / innerWidth * 100, 22, 82).toFixed(1); else d.a = +clamp((ev.clientY - 38) / innerHeight * 100, 24, 80).toFixed(1);
+      LS.set('divisaChamada', d);
+      tamanhoChamada(Call.tam);
+    };
+    const soltar = () => { b.classList.remove('arrastando'); b.removeEventListener('pointermove', mover); };
+    b.addEventListener('pointermove', mover);
+    b.addEventListener('pointerup', soltar, { once: true });
+    b.addEventListener('pointercancel', soltar, { once: true });
+  });
+  b.addEventListener('dblclick', () => tamanhoChamada('media', true));
+}
+
+// Tela cheia. Nos apps quem cobre o monitor é a própria janela (com aviso ao app); no navegador, o jeito dele.
+const quadroCheio = () => $('.tile.cheia') || (document.fullscreenElement?.classList.contains('tile') ? document.fullscreenElement : null);
+function entrarCheia(el) {
+  if (!(MODO && window.chrome?.webview)) return el.requestFullscreen?.().catch(() => toast({ icon: '🖥️', title: 'Tela cheia', text: 'O navegador não deixou abrir em tela cheia.' }));
+  el.classList.add('cheia');
+  document.documentElement.classList.add('tem-cheia');
+  desktopPost({ type: 'telaCheia', sim: true });
+  requestAnimationFrame(() => aplicarVer(el));
+}
+function sairCheia() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  if (!document.documentElement.classList.contains('tem-cheia')) return;
+  document.documentElement.classList.remove('tem-cheia');
+  $('.tile.cheia')?.classList.remove('cheia');
+  desktopPost({ type: 'telaCheia', sim: false });
+  layoutCall();
+}
+function avisarVendo(k) {
+  const p = parDe(k);
+  if (p && k !== 's:me') send({ t: 'rtc', to: p.info.peerId, data: { verTela: !Call.ocultas.has(k) } });
+}
+function esconderTela(k) {
+  fecharJanelaTela(k);
+  Call.ocultas.add(k);
+  if (Call.spot === k) Call.spot = null;
+  sairCheia();
+  avisarVendo(k);
+  renderCallUi();
+}
+function mostrarTela(k) {
+  if (Call.ocultas.delete(k)) avisarVendo(k);
+  fecharJanelaTela(k);
+  Call.spot = k;
+  renderCallUi();
+}
+function fecharJanelaTela(k) {
+  const j = Call.janelas.get(k);
+  if (!j) return;
+  Call.janelas.delete(k);
+  clearInterval(j.vigia);
+  if (!j.win.closed) j.win.close();
+}
+// A tela em uma janela só dela: dá para pôr em outro monitor, redimensionar e deixar por cima.
+function abrirJanelaTela(k) {
+  const ja = Call.janelas.get(k), origem = Call.tiles.get(k);
+  if (ja) return ja.win.focus();
+  if (!origem) return;
+  const v0 = $('video', origem), prop = v0.videoWidth ? v0.videoWidth / v0.videoHeight : 16 / 9;
+  const w = Math.round(Math.min(screen.availWidth * 0.62, 1280)), h = Math.round(Math.min(w / prop, screen.availHeight * 0.8));
+  const win = window.open('', 'tela-' + Date.now(), `popup,width=${w},height=${h}`);
+  if (!win) return toast({ icon: '🖥️', title: 'Outra janela', text: 'O navegador bloqueou a janela. Libere os pop-ups deste site e tente de novo.' });
+  const d = win.document, nativa = !!window.chrome?.webview, som = !!parDe(k)?.tracks.screenAudio && ehTela(k);
+  d.documentElement.className = 'visor';
+  d.documentElement.lang = 'pt-BR';
+  d.title = `${nomeLimpo(k === 's:me' ? 'Sua tela' : ehTela(k) ? 'Tela de ' + donoDe(k).name : donoDe(k).name)} — MSN 2026`;
+  const css = d.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = $('link[rel="stylesheet"]').href;
+  d.head.append(css);
+  d.body.innerHTML = `<div class="tile solto ${ehTela(k) ? 'screen' : ''} ${k === 'me' ? 'mirror' : ''}" data-key="${esc(k)}"><video autoplay playsinline muted></video><div class="solto-pausa">Sem imagem agora…</div>
+    <div class="solto-barra"><button data-j="caber" title="Mostrar a imagem inteira">Inteira</button><button data-j="encher" title="Preencher a janela (corta as sobras)">Preencher</button>${ehTela(k) ? '<button data-j="real" title="Tamanho original, sem reduzir">100%</button>' : ''}<button type="button" class="tile-zoom" data-j="caber" hidden title="Voltar para a imagem inteira"><span></span>${icone('close')}</button>
+      ${som ? `<span class="solto-som">${icone('volume')}<input type="range" min="0" max="100" value="${volumeDe(parDe(k), 'screenAudio')}" aria-label="Som da tela" title="Som da tela"></span>` : ''}
+      <i></i>${nativa ? `<button data-j="topo" title="Deixar por cima das outras janelas">${icone('pin')}</button>` : ''}<button data-j="full" title="Tela cheia">${icone('expand')}</button><button data-j="volta" title="Voltar para a chamada">${icone('dock')}</button></div></div>`;
+  const el = $('.tile', d);
+  const j = { win, el, vigia: 0 };
+  Call.janelas.set(k, j);
+  ligarZoom(el);
+  let topo = false;
+  let inteira = false;
+  const cheia = () => {
+    if (nativa) { inteira = !inteira; win.chrome.webview.postMessage({ type: 'telaCheia', sim: inteira }); } else if (d.fullscreenElement) d.exitFullscreen(); else el.requestFullscreen?.().catch(() => {});
+  };
+  d.addEventListener('keydown', e => { if (e.key === 'Escape' && inteira) cheia(); });
+  const acao = a => {
+    if (a === 'full') cheia();
+    else if (a === 'volta') mostrarTela(k);
+    else if (a === 'topo') { topo = !topo; $('[data-j="topo"]', el).classList.toggle('on', topo); try { win.chrome.webview.postMessage({ type: 'noTopo', sim: topo }); } catch { /* fora do app */ } }
+    else mudarVer(k, a);
+  };
+  el.addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) acao(b.dataset.j); });
+  el.addEventListener('dblclick', e => { if (!e.target.closest('.solto-barra')) cheia(); });
+  const r = $('input', el);
+  if (r) r.oninput = () => { const p = parDe(k); if (p) mudarVolume(p, 'screenAudio', +r.value); };
+  let some;
+  d.addEventListener('pointermove', () => { el.classList.add('mexeu'); clearTimeout(some); some = setTimeout(() => el.classList.remove('mexeu'), 2200); });
+  win.addEventListener('resize', () => aplicarVer(el));
+  // Fechou a janela no X: a tela volta para a chamada.
+  j.vigia = setInterval(() => { if (win.closed && Call.janelas.get(k) === j) { fecharJanelaTela(k); renderCallUi(); } }, 400);
+  if (Call.spot === k) Call.spot = null;
+  renderCallUi();
+}
+addEventListener('pagehide', () => { for (const j of Call.janelas.values()) j.win.close(); });
+
+function menuQuadro(k, x, y) {
+  const el = Call.tiles.get(k);
+  if (!el) return;
+  const tela = ehTela(k), p = parDe(k), papel = tela ? 'screenAudio' : 'mic';
+  const temVideo = el.classList.contains('has-video');
+  showMenu(x, y, [
+    { header: nomeQuadro(k) },
+    ...itensTamanho(),
+    ...(temVideo ? [{ label: 'Imagem', atual: verDe(k).modo, action: m => mudarVer(k, m),
+      seg: [['caber', 'Inteira', 'Aparece tudo, sem cortar'], ['encher', 'Preencher', 'Ocupa o espaço todo (corta as sobras)'], ...(tela ? [['real', '100%', 'Tamanho original: arraste para passear']] : [])] }] : []),
+    ...(p && p.tracks[papel] && k !== 's:me' ? [{ label: tela ? 'Som da tela' : 'Volume da pessoa', faixa: volumeDe(p, papel), action: n => mudarVolume(p, papel, n) }] : []),
+    '-',
+    { label: Call.spot === k ? 'Tirar do destaque' : 'Pôr em destaque', icon: icone('pin'), action: () => acaoQuadro(el, 'pin') },
+    ...(temVideo ? [
+      { label: 'Abrir em outra janela', icon: icone('popout'), action: () => abrirJanelaTela(k) },
+      ...(document.pictureInPictureEnabled ? [{ label: 'Janelinha por cima de tudo', icon: icone('pip'), action: () => acaoQuadro(el, 'pip') }] : []),
+      { label: 'Tela cheia', icon: icone('expand'), action: () => acaoQuadro(el, 'full') }] : []),
+    ...(tela ? ['-', { label: k === 's:me' ? 'Esconder minha prévia' : 'Esconder esta tela', icon: icone('eyeOff'), action: () => esconderTela(k) }] : []),
+    ...(k === 's:me' ? [{ label: 'Parar de compartilhar', icon: icone('screenOff'), danger: true, action: () => callControl('screen') }] : []),
+  ]);
+}
+const itensTamanho = () => [
+  { label: 'Tamanho', seg: Object.entries(TAMANHOS).map(([k, t]) => [k, t[0], k === 'toda' ? 'A chamada ocupa a janela toda' : t[0]]), atual: LS.get('divisaChamada', null) && Call.tam !== 'toda' ? '' : Call.tam, action: k => tamanhoChamada(k, true) },
+  ...(Call.spot && Call.tiles.size > 1 ? [{ label: 'Só o destaque (esconder as webcams)', icon: icone('users'), checked: Call.semFaixa, action: () => { Call.semFaixa = !Call.semFaixa; renderCallUi(); } }] : []),
+];
+function menuVer(bt) {
+  const r = bt.getBoundingClientRect();
+  const telas = [...Call.ocultas].map(k => ({ label: `Mostrar: ${nomeQuadro(k)}`, icon: icone('eye'), action: () => mostrarTela(k) }));
+  showMenu(r.left, r.top - 6, [{ header: 'Exibição da chamada' }, ...itensTamanho(), ...(telas.length ? ['-', ...telas] : [])]);
+}
+// Avisos em cima da chamada: o que está escondido ou em outra janela, com o botão para trazer de volta.
+function renderAvisosChamada() {
+  const it = [
+    ...[...Call.ocultas].map(k => ['mostrar', k, 'eyeOff', `${nomeQuadro(k)} está escondida`, 'Mostrar']),
+    ...[...Call.janelas.keys()].map(k => ['mostrar', k, 'popout', `${nomeQuadro(k)} em outra janela`, 'Trazer de volta']),
+    ...(Call.semFaixa && Call.spot && Call.tiles.size > 1 ? [['faixa', '', 'users', 'Webcams escondidas', 'Mostrar']] : []),
+  ];
+  const el = $('.call-avisos', Call.win);
+  const html = it.map(([a, k, i, txt, b]) => `<button type="button" data-av="${a}" data-k="${esc(k)}">${icone(i)}<span>${txt}</span><b>${b}</b></button>`).join('');
+  if (el._html !== html) { el._html = html; el.innerHTML = html; }
+}
+// Botões de cada quadro.
+async function acaoQuadro(t, acao, bt) {
+  const v = $('video', t), k = t.dataset.key;
+  if (acao === 'pin') { Call.spot = Call.spot === k ? null : k; Call.autoSpot = false; renderCallUi(); }
+  if (acao === 'janela') abrirJanelaTela(k);
+  if (acao === 'mais') { const r = bt.getBoundingClientRect(); menuQuadro(k, r.left, r.bottom + 4); }
   if (acao === 'pip') {
     try { if (document.pictureInPictureElement === v) await document.exitPictureInPicture(); else await v.requestPictureInPicture(); }
     catch { toast({ icon: '🖥️', title: 'Janelinha flutuante', text: 'Este quadro está sem vídeo agora.' }); }
   }
-  if (acao === 'full') { if (document.fullscreenElement) document.exitFullscreen?.(); else t.requestFullscreen?.(); }
+  if (acao === 'full') { if (quadroCheio()) sairCheia(); else entrarCheia(t); }
 }
 function buildCallWin() {
   if (Call.win) return;
@@ -4129,24 +4599,35 @@ function buildCallWin() {
   Call.win = makeWindow({
     cls: 'w-call', title: '', x: (innerWidth - w) / 2, y: 30, w, h: 540,
     onClose: () => leaveCall(), onMin: () => minimize(Call.win),
-    html: `<div class="call"><div class="call-grid"><div class="call-split" hidden title="Arraste para mudar o tamanho (duplo clique volta ao padrão)"></div></div>
+    html: `<div class="call"><div class="call-avisos"></div><div class="call-grid"><div class="call-split" hidden title="Arraste para mudar o tamanho (duplo clique volta ao padrão)"></div></div>
       <div class="call-bar"><span class="call-timer"><span class="call-tempo">00:00</span><button type="button" class="call-stat" hidden><i></i><span class="call-stat-txt"></span><span class="call-stat-resto"></span></button></span><div class="call-btns">${callBtnsHtml()}</div><span class="call-count"></span></div></div>`,
   });
   $('.tb-close', Call.win).title = 'Sair da chamada';
   const grid = $('.call-grid', Call.win);
   ligarDivisoria(grid);
   new ResizeObserver(() => layoutCall()).observe(grid);
+  if (document.documentElement.classList.contains('em-chamada')) ligarBordaChamada();
+  tamanhoChamada(LS.get('tamChamada', 'media'), !MODO && LS.get('tamChamada', 'media') !== 'media');
   Call.win.addEventListener('click', e => {
     const b = e.target.closest('.cbtn[data-c]');
-    if (b) return callControl(b.dataset.c);
+    if (b) return b.dataset.c === 'view' ? menuVer(b) : callControl(b.dataset.c);
+    const av = e.target.closest('[data-av]');
+    if (av) { if (av.dataset.av === 'faixa') { Call.semFaixa = false; renderCallUi(); } else mostrarTela(av.dataset.k); return; }
     const a = e.target.closest('[data-ta]');
     const t = e.target.closest('.tile');
-    if (a && t) return acaoQuadro(t, a.dataset.ta);
-    if (t && Call.tiles.size > 1) acaoQuadro(t, 'pin');
+    if (a && t) return acaoQuadro(t, a.dataset.ta, a);
+    if (!t || t._arrastou) return;
+    if (e.target.closest('.tile-zoom')) return mudarVer(t.dataset.key, 'caber');
+    // Clicar na tela em destaque não a tira de lá (para isso tem o alfinete).
+    if (Call.tiles.size > 1 && !quadroCheio() && !(Call.spot === t.dataset.key && ehTela(t.dataset.key))) acaoQuadro(t, 'pin');
+  });
+  Call.win.addEventListener('contextmenu', e => {
+    const t = e.target.closest('.tile');
+    if (t && !quadroCheio()) { e.preventDefault(); menuQuadro(t.dataset.key, e.clientX, e.clientY); }
   });
   Call.win.addEventListener('dblclick', e => {
     const t = e.target.closest('.tile');
-    if (t && !e.target.closest('[data-ta]')) acaoQuadro(t, 'full');
+    if (t && !e.target.closest('button')) acaoQuadro(t, 'full');
   });
   clearInterval(Call.timer);
   Call.timer = setInterval(() => { const el = Call.win && $('.call-tempo', Call.win); if (el) el.textContent = fmtDur(Date.now() - Call.started); }, 1000);
@@ -4156,6 +4637,12 @@ function buildCallWin() {
 }
 function showCallWin() { if (!Call.win) return; Call.win.classList.remove('minimized'); focusWin(Call.win); }
 
+function porVideo(v, faixa) {
+  const cur = v.srcObject ? v.srcObject.getVideoTracks()[0] || null : null;
+  if (cur === (faixa || null)) return;
+  v.srcObject = faixa ? new MediaStream([faixa]) : null;
+  if (faixa) v.play().catch(() => {});
+}
 function renderCallUi() {
   if (!Call.win) { refreshCallContexts(); return; }
   $('.tb-title', Call.win).innerHTML = `<span class="live-dot"></span> ${esc(Call.label)}`;
@@ -4166,6 +4653,17 @@ function renderCallUi() {
   if (Call.state.screen && Call.local.screen) want.push({ key: 's:me', info: meInfo, video: Call.local.screen, screen: true, local: true });
   for (const p of Call.peers.values()) if (p.info.screen && p.tracks.screen) want.push({ key: 's:' + p.info.peerId, info: p.info, video: p.tracks.screen, screen: true });
   const grid = $('.call-grid', Call.win);
+  // Telas escondidas ou em outra janela não ocupam lugar aqui; quando a pessoa para de compartilhar, tudo volta ao normal.
+  const vivas = new Set(want.map(w => w.key));
+  for (const k of [...Call.ocultas]) if (!vivas.has(k)) { Call.ocultas.delete(k); avisarVendo(k); }
+  for (const [k, j] of [...Call.janelas]) {
+    const w = want.find(x => x.key === k);
+    if (!w) { fecharJanelaTela(k); continue; }
+    porVideo($('video', j.el), w.video);
+    j.el.classList.toggle('has-video', !!w.video && !(w.video.muted && !w.local));
+    aplicarVer(j.el);
+  }
+  for (let i = want.length - 1; i >= 0; i--) if (Call.ocultas.has(want[i].key) || (ehTela(want[i].key) && Call.janelas.has(want[i].key))) want.splice(i, 1);
   const keys = new Set(want.map(w => w.key));
   for (const [k, el] of Call.tiles) if (!keys.has(k)) { el.remove(); Call.tiles.delete(k); }
   if (Call.spot && !keys.has(Call.spot)) Call.spot = null;
@@ -4180,7 +4678,9 @@ function renderCallUi() {
       el.className = 'tile';
       el.dataset.key = w.key;
       el.innerHTML = `<video autoplay playsinline muted></video><div class="tile-av"></div><div class="tile-name"></div><div class="tile-st"></div>
-        <div class="tile-acts"><button data-ta="pin" title="Destacar">${icone('pin')}</button><button data-ta="pip" title="Janelinha flutuante (dá para redimensionar)">${icone('restore')}</button><button data-ta="full" title="Tela cheia">${icone('expand')}</button></div>`;
+        <button type="button" class="tile-zoom" hidden title="Voltar para a imagem inteira"><span></span>${icone('close')}</button>
+        <div class="tile-acts"><button data-ta="pin" title="Pôr em destaque">${icone('pin')}</button>${w.screen ? `<button data-ta="janela" title="Abrir em outra janela">${icone('popout')}</button>` : ''}<button data-ta="full" title="Tela cheia">${icone('expand')}</button><button data-ta="mais" title="Mais opções">${icone('more')}</button></div>`;
+      ligarZoom(el);
       grid.append(el);
       Call.tiles.set(w.key, el);
     }
@@ -4191,9 +4691,7 @@ function renderCallUi() {
     el.classList.toggle('spot', Call.spot === w.key);
     el.dataset.speak = w.screen ? '' : String(w.local ? (Call.selfId || 'me') : w.info.peerId);
     el.style.setProperty('--acc', accentCss(p.accent));
-    const v = $('video', el);
-    const cur = v.srcObject ? v.srcObject.getVideoTracks()[0] || null : null;
-    if (cur !== (w.video || null)) { v.srcObject = w.video ? new MediaStream([w.video]) : null; if (w.video) v.play().catch(() => {}); }
+    porVideo($('video', el), w.video);
     const av = $('.tile-av', el);
     const avKey = `${p.avatar || ''}|${p.name}|${p.accent}`;
     if (av.dataset.k !== avKey) { av.dataset.k = avKey; av.innerHTML = dpHtml({ ...p, status: 'online' }, 'xl'); }
@@ -4203,8 +4701,10 @@ function renderCallUi() {
     const st = !w.local && !w.screen && w.conn;
     $('.tile-st', el).textContent = st === 'connecting' || st === 'new' ? 'Conectando…' : st === 'failed' ? '⚠️ Sem conexão' : st === 'disconnected' ? 'Reconectando…' : '';
   }
+  if (document.documentElement.classList.contains('tem-cheia') && !quadroCheio()) sairCheia(); // a pessoa parou de compartilhar
   grid.classList.toggle('has-spot', !!Call.spot);
   grid.dataset.n = String(Math.min(want.length, 9));
+  renderAvisosChamada();
   // Mantém a ordem: você, os outros, depois as telas
   want.forEach(w => grid.append(Call.tiles.get(w.key)));
   layoutCall();
@@ -4238,7 +4738,7 @@ function renderCallBanner(cv) {
   } else if (parts.length) {
     const names = [...new Set(parts.map(p => p.email))].map(e => nameHtml(person(e, cv).name)).join(', ');
     el.innerHTML = `<span class="live-dot"></span><span><b>Chamada em andamento</b> · ${names}</span>
-      <button class="btn primary" data-act="joincall" data-video="0">📞 Entrar</button><button class="btn" data-act="joincall" data-video="1" title="Entrar com vídeo">🎥</button>`;
+      <button class="btn primary" data-act="joincall" data-video="0">${icone('phone')} Entrar</button><button class="btn" data-act="joincall" data-video="1" title="Entrar com vídeo">${icone('video')}</button>`;
   }
   el.classList.toggle('hidden', !inThis && !parts.length);
 }
@@ -4253,7 +4753,7 @@ function showRing(conv, from, video) {
   el.style.setProperty('--acc', accentCss(p.accent));
   el.innerHTML = `${dpHtml({ ...p, status: 'online' }, 'md')}<div class="toast-text"><b>${nameHtml(p.name)}</b>
     <span>${video ? '🎥 Te chamando para uma chamada de vídeo…' : '📞 Te ligando…'}${cv?.group ? ' (grupo)' : ''}</span>
-    <div class="ring-btns"><button class="btn primary" data-r="voice">📞 Atender</button><button class="btn" data-r="video" title="Atender com vídeo">🎥 Vídeo</button><button class="btn danger" data-r="no">Recusar</button></div></div>`;
+    <div class="ring-btns"><button class="btn primary" data-r="voice">${icone('phone')} Atender</button><button class="btn" data-r="video" title="Atender com vídeo">${icone('video')} Vídeo</button><button class="btn danger" data-r="no">Recusar</button></div></div>`;
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-r]');
     if (!b) return;
@@ -4340,14 +4840,14 @@ function renderServers() {
   const pane = $('#srvPane');
   if (pane.classList.contains('hidden')) return;
   pane.innerHTML = (MODO ? `<button type="button" class="srv-voltar" data-sa="voltar">${icone('chat')}<span>Voltar para os contatos</span></button>` : '')
-    + `<div class="srv-actions"><button class="btn primary" data-sa="create">＋ Criar servidor</button><button class="btn" data-sa="join">🔗 Entrar com convite</button></div>`
+    + `<div class="srv-actions"><button class="btn primary" data-sa="create">${icone('plus')} Criar servidor</button><button class="btn" data-sa="join">${icone('link')} Entrar com convite</button></div>`
     + (list.length ? `<ul class="srv-list">${list.map(s => {
       const u = srvUnread(s);
       const vc = voiceCount(s);
       return `<li class="srv-item" data-id="${esc(s.id)}" tabindex="0" title="Clique para abrir">
         <div class="srv-ico" style="--acc:${accentCss(s.accent)}">${srvIconHtml(s)}</div>
-        <div class="ci"><div class="cn">${esc(s.name)}${s.owner === me.email ? ' <span title="Você é o dono">👑</span>' : ''}</div>
-        <div class="cp">🟢 ${onlineCount(s)} online · ${s.members.length} ${s.members.length === 1 ? 'membro' : 'membros'}${vc ? ` · <b class="vc-live">🔊 ${vc} na voz</b>` : ''}</div></div>
+        <div class="ci"><div class="cn">${esc(s.name)}${s.owner === me.email ? ' <span title="Você é o dono">' + icone('crown') + '</span>' : ''}</div>
+        <div class="cp">🟢 ${onlineCount(s)} online · ${s.members.length} ${s.members.length === 1 ? 'membro' : 'membros'}${vc ? ` · <b class="vc-live">${icone('volume')} ${vc} na voz</b>` : ''}</div></div>
         ${u ? `<span class="badge">${u > 99 ? '99+' : u}</span>` : ''}</li>`;
     }).join('')}</ul>`
       : `<div class="list-empty"><span class="big">🌐</span>Servidores são o cantinho da sua galera: canais de texto, <b>salas de voz e vídeo</b> e compartilhamento de tela.<br><br>Crie o seu ou entre com um convite!</div>`);
@@ -4386,21 +4886,21 @@ function buildServerWin(s) {
         </aside>
         <section class="srv-main">
           <div class="srv-ch-head">
-            <button class="icon-btn srv-back" data-s="back" title="Canais">☰</button>
+            <button class="icon-btn srv-back" data-s="back" title="Canais">${icone('menu')}</button>
             <span class="hash">#</span><b class="ch-title"></b><span class="ch-sub"></span>
-            <button class="icon-btn" data-s="invite" title="Convidar pessoas">🔗</button>
-            <button class="icon-btn" data-s="members" title="Mostrar/ocultar membros">👥</button>
+            <button class="icon-btn" data-s="invite" title="Convidar pessoas">${icone('link')}</button>
+            <button class="icon-btn" data-s="members" title="Mostrar/ocultar membros">${icone('users')}</button>
           </div>
           <div class="msgs" role="log" aria-live="polite"></div>
           <div class="compose">
             <div class="compose-tools">
-              <button class="icon-btn" data-act="emo" title="Emoticons">🙂</button>
-              <button class="icon-btn" data-act="sticker" title="Figurinhas">🗿</button>
+              <button class="icon-btn" data-act="emo" title="Emoticons">${icone('smile')}</button>
+              <button class="icon-btn" data-act="sticker" title="Figurinhas">${icone('sticker')}</button>
               <button class="icon-btn gif-btn" data-act="gif" title="GIFs">GIF</button>
               <span class="sep"></span>
-              <button class="icon-btn" data-act="image" title="Enviar imagem">🖼️</button>
-              <button class="icon-btn" data-act="file" title="Enviar arquivo">📎</button>
-              <button class="icon-btn" data-act="meme" title="Criar meme">🎭</button>
+              <button class="icon-btn" data-act="image" title="Enviar imagem">${icone('image')}</button>
+              <button class="icon-btn" data-act="file" title="Enviar arquivo">${icone('clip')}</button>
+              <button class="icon-btn" data-act="meme" title="Criar meme">${icone('meme')}</button>
               <span class="sep"></span>
               <button class="icon-btn aa" data-act="font" title="Fonte">Aa</button>
             </div>
@@ -4494,12 +4994,12 @@ function renderChannels(sw) {
   const owner = s.owner === me.email;
   const text = s.channels.filter(c => c.type === 'text');
   const voice = s.channels.filter(c => c.type === 'voice');
-  let html = `<div class="ch-cat"><span>Canais de texto</span>${owner ? '<button data-s="addtext" title="Criar canal de texto">＋</button>' : ''}</div>`;
+  let html = `<div class="ch-cat"><span>Canais de texto</span>${owner ? '<button data-s="addtext" title="Criar canal de texto">' + icone('plus') + '</button>' : ''}</div>`;
   html += text.map(c => {
     const u = chUnread.get(`ch:${s.id}:${c.id}`) || 0;
     return `<button class="ch ${sw.channel === c.id ? 'on' : ''} ${u ? 'unread' : ''}" data-s="ch" data-ch="${esc(c.id)}"><span class="ch-ico">#</span><span class="ch-n">${esc(c.name)}</span>${u ? `<span class="badge">${u > 99 ? '99+' : u}</span>` : ''}</button>`;
   }).join('');
-  html += `<div class="ch-cat"><span>Canais de voz</span>${owner ? '<button data-s="addvoice" title="Criar canal de voz">＋</button>' : ''}</div>`;
+  html += `<div class="ch-cat"><span>Canais de voz</span>${owner ? '<button data-s="addvoice" title="Criar canal de voz">' + icone('plus') + '</button>' : ''}</div>`;
   html += voice.map(c => {
     const room = `vc:${s.id}:${c.id}`;
     const parts = s.voice?.[c.id] || [];
@@ -4508,7 +5008,7 @@ function renderChannels(sw) {
       return `<div class="vc-user" data-speak="${esc(p.peerId)}" data-email="${esc(p.email)}">${dpHtml({ ...m, status: 'online' }, 'xs')}<span class="vc-n">${nameHtml(m.name)}</span>
         <span class="vc-ic">${p.screen ? '<span class="live-tag">AO VIVO</span>' : ''}${p.cam ? '📷' : ''}${!p.mic ? '🔇' : ''}${p.deaf ? '🎧' : ''}</span></div>`;
     }).join('');
-    return `<button class="ch voice ${Call.room === room ? 'on' : ''}" data-s="vc" data-vc="${esc(c.id)}" title="${Call.room === room ? 'Você está aqui' : 'Clique para entrar'}"><span class="ch-ico">🔊</span><span class="ch-n">${esc(c.name)}</span>${parts.length ? `<span class="ch-cnt">${parts.length}</span>` : ''}</button>${users ? `<div class="vc-users">${users}</div>` : ''}`;
+    return `<button class="ch voice ${Call.room === room ? 'on' : ''}" data-s="vc" data-vc="${esc(c.id)}" title="${Call.room === room ? 'Você está aqui' : 'Clique para entrar'}"><span class="ch-ico">${icone('volume')}</span><span class="ch-n">${esc(c.name)}</span>${parts.length ? `<span class="ch-cnt">${parts.length}</span>` : ''}</button>${users ? `<div class="vc-users">${users}</div>` : ''}`;
   }).join('');
   if (!voice.length) html += '<div class="grp-empty">Nenhum canal de voz</div>';
   $('.srv-chs', sw.win).innerHTML = html;
@@ -4523,7 +5023,7 @@ function renderMembers(sw) {
   const row = m => {
     const p = m.email === me.email ? me : m;
     return `<div class="mem ${m.status === 'offline' ? 'off' : ''}" data-email="${esc(m.email)}">${dpHtml(p, 'sm')}
-      <div class="ci"><div class="cn">${nameHtml(p.name)}${m.email === s.owner ? ' <span title="Dono do servidor">👑</span>' : ''}</div>${p.pm ? `<div class="cp">${nameHtml(p.pm)}</div>` : ''}</div></div>`;
+      <div class="ci"><div class="cn">${nameHtml(p.name)}${m.email === s.owner ? ' <span title="Dono do servidor">' + icone('crown') + '</span>' : ''}</div>${p.pm ? `<div class="cp">${nameHtml(p.pm)}</div>` : ''}</div></div>`;
   };
   $('.srv-members', sw.win).innerHTML = `<div class="mem-cat">Online — ${on.length}</div>${on.map(row).join('')}${off.length ? `<div class="mem-cat">Offline — ${off.length}</div>${off.map(row).join('')}` : ''}`;
 }
@@ -4536,8 +5036,8 @@ function renderVoicePanel(sw) {
   el.classList.toggle('hidden', !here);
   if (!here) { el.innerHTML = ''; return; }
   const c = s?.channels.find(x => `vc:${sw.id}:${x.id}` === Call.room);
-  el.innerHTML = `<div class="vp-top"><span class="live-dot"></span><div class="vp-txt"><b>Voz conectada</b><small>🔊 ${esc(c?.name || '')}</small></div>
-    <button class="icon-btn" data-s="call" data-c="show" title="Ver vídeos e telas">🎬</button></div>
+  el.innerHTML = `<div class="vp-top"><span class="live-dot"></span><div class="vp-txt"><b>Voz conectada</b><small>${icone('volume')} ${esc(c?.name || '')}</small></div>
+    <button class="icon-btn" data-s="call" data-c="show" title="Ver vídeos e telas">${icone('layout')}</button></div>
     <div class="vp-btns">${callBtnsHtml('data-s', ['mic', 'cam', 'screen', 'deaf', 'leave'])}</div>`;
   syncCallBtns(el);
 }
@@ -4546,7 +5046,7 @@ function renderSrvMe(sw) {
   const el = $('.srv-me', sw.win);
   if (!el || !me) return;
   el.innerHTML = `${dpHtml(me, 'sm')}<div class="ci"><div class="cn">${nameHtml(me.name)}</div><div class="cp">${STATUS[me.status] || ''}</div></div>
-    <button class="icon-btn" data-s="status" title="Status e perfil">⚙️</button>`;
+    <button class="icon-btn" data-s="status" title="Status e perfil">${icone('sliders')}</button>`;
 }
 
 function clearChannelUnread(sw) {
@@ -4634,7 +5134,7 @@ function serverFormHtml(s = {}) {
       <label class="field" style="flex:1"><span>Nome do servidor</span><input id="sfName" class="input" maxlength="40" value="${esc(s.name || '')}" placeholder="Ex.: Galera do fundão"></label>
     </div>
     <div class="field"><span>Ícone</span><div class="emo-grid srv-icons">${SRV_ICONS.map(i => `<button type="button" data-ic="${i}" class="${s.icon === i ? 'on' : ''}">${i}</button>`).join('')}</div>
-      <div class="row" style="margin-top:6px"><button type="button" class="btn" id="sfUp">📁 Usar uma imagem</button></div></div>
+      <div class="row" style="margin-top:6px"><button type="button" class="btn" id="sfUp">${icone('folder')} Usar uma imagem</button></div></div>
     <div class="field"><span>Cor</span><div class="swatches">${Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="swatch round ${k === (s.accent || 'aurora') ? 'on' : ''}" data-k="${k}" title="${a[0]}" style="background:${accentCss(k)}"></button>`).join('')}</div></div>`;
 }
 function wireServerForm(m, state) {
@@ -5152,7 +5652,7 @@ function renderPending() {
     <div class="big">👪</div>
     <h3>Falta só um passo!</h3>
     <p>Pela lei (ECA Digital), contas de quem tem até ${serverInfo?.idadeVinculo || 16} anos precisam ser ligadas a um responsável (pai, mãe ou responsável legal).</p>
-    <p>Peça para seu responsável entrar no MSN 2026 com a conta dele(a), abrir <b>☰ → Supervisão familiar</b> e digitar este código:</p>
+    <p>Peça para seu responsável entrar no MSN 2026 com a conta dele(a), abrir <b>${icone('menu')} → Supervisão familiar</b> e digitar este código:</p>
     <div class="link-code">${esc(me.linkCode || '')}</div>
     <p class="muted">Até lá, você ainda não pode adicionar contatos nem conversar. <a href="/seguranca.html" target="_blank" rel="noopener">Saiba por quê</a></p>
   </li>`;
@@ -5189,7 +5689,7 @@ function renderWards() {
       <h4>Contatos (${w.contacts.length})</h4>
       ${w.contacts.length ? w.contacts.map(c => `<div class="inv-row"><span>${nameHtml(c.name)} ${c.adult ? '<span class="tag adult">adulto</span>' : '<span class="tag">menor</span>'} <span class="muted">${esc(emailVisivel(c.email))}</span></span><button class="btn" data-rmc="${esc(c.email)}">Remover</button></div>`).join('') : '<p class="muted">Nenhum contato.</p>'}
       <h4>Servidores (${w.servers.length})</h4>
-      ${w.servers.length ? w.servers.map(s => `<div class="inv-row"><span>🌐 ${esc(s.name)}</span><button class="btn" data-rms="${esc(s.id)}">Tirar do servidor</button></div>`).join('') : '<p class="muted">Nenhum servidor.</p>'}
+      ${w.servers.length ? w.servers.map(s => `<div class="inv-row"><span>${icone('globe')} ${esc(s.name)}</span><button class="btn" data-rms="${esc(s.id)}">Tirar do servidor</button></div>`).join('') : '<p class="muted">Nenhum servidor.</p>'}
       <div class="row" style="margin-top:10px">${w.age > 16 ? '<button class="btn" data-unlink="1">Desvincular (já tem 17)</button>' : ''}<button class="btn danger" data-delw="1">Excluir a conta…</button></div>
     </section>`).join('');
 }
@@ -5305,9 +5805,9 @@ function p2pCardHtml(cv, m) {
   let body;
   if (st.phase === 'sending') body = bar(st.pct || 0);
   else if (st.phase === 'receiving') body = bar(st.pct || 0);
-  else if (st.phase === 'done' && !mine) body = `<a class="btn primary" href="${st.url}" download="${esc(m.file.name)}">💾 Salvar de novo</a><span class="fs">✅ Recebido</span>`;
-  else if (st.phase === 'done' && mine) body = `<span class="fs">✅ Enviado${st.count > 1 ? ` para ${st.count} pessoas` : ''}</span>`;
-  else if (st.phase === 'failed') body = `<span class="fs">⚠️ ${esc(st.note || 'A transferência falhou.')}</span>${mine ? '' : `<button class="btn" data-act="ftretry" data-msg="${m.id}">Tentar de novo</button>`}`;
+  else if (st.phase === 'done' && !mine) body = `<a class="btn primary" href="${st.url}" download="${esc(m.file.name)}">${icone('download')} Salvar de novo</a><span class="fs">${icone('check')} Recebido</span>`;
+  else if (st.phase === 'done' && mine) body = `<span class="fs">${icone('check')} Enviado${st.count > 1 ? ` para ${st.count} pessoas` : ''}</span>`;
+  else if (st.phase === 'failed') body = `<span class="fs">${icone('warn')} ${esc(st.note || 'A transferência falhou.')}</span>${mine ? '' : `<button class="btn" data-act="ftretry" data-msg="${m.id}">Tentar de novo</button>`}`;
   else if (mine) body = FT.outgoing.has(m.file.id) ? `<span class="fs">Aguardando ${cv.group ? 'alguém' : nameHtml(person(others(cv)[0], cv).name)} aceitar… (deixe o MSN aberto)</span>` : '<span class="fs">Oferta encerrada (o arquivo só fica disponível enquanto a janela que enviou estiver aberta).</span>';
   else if (accepted === false) body = '<span class="fs">Você recusou este arquivo.</span>';
   else body = `<button class="btn primary" data-act="accept" data-msg="${m.id}">Aceitar</button><button class="btn" data-act="decline" data-msg="${m.id}">Recusar</button>`;
@@ -5522,7 +6022,7 @@ if (MODO) {
     if (MODO !== 'lista' || !s) return;
     const canal = s.channels.find(c => c.id === d.channel);
     for (const p of d.participants) {
-      if (!antes.has(p.email) && p.email !== me.email) addNovidade(p.email, `entrou na sala de voz <b>🔊 ${esc(canal?.name || '')}</b> em ${esc(s.name)}`, () => openServer(s.id));
+      if (!antes.has(p.email) && p.email !== me.email) addNovidade(p.email, `entrou na sala de voz <b>${icone('volume')} ${esc(canal?.name || '')}</b> em ${esc(s.name)}`, () => openServer(s.id));
     }
     renderNovidades();
   };
@@ -5608,7 +6108,7 @@ function montarNovidades() {
   const el = document.createElement('aside');
   el.id = 'novidades';
   el.innerHTML = `<header class="nv-head"><div class="nv-hi"></div><div class="nv-acoes">
-      <button class="btn" data-nv="add">➕ Adicionar contato</button><button class="btn" data-nv="srv">🌐 Criar servidor</button><button class="btn" data-nv="priv">🔒 Privacidade</button></div></header>
+      <button class="btn" data-nv="add">${icone('plus')} Adicionar contato</button><button class="btn" data-nv="srv">${icone('globe')} Criar servidor</button><button class="btn" data-nv="priv">${icone('lock')} Privacidade</button></div></header>
     <div class="nv-cols"><section class="nv-card"><h3>O que há de novo</h3><ul class="nv-feed"></ul></section>
     <section class="nv-card"><h3>Agora nos servidores</h3><div class="nv-srv"></div></section></div>`;
   $('#desktop').append(el);
@@ -5623,7 +6123,7 @@ function montarNovidades() {
   // Começa com o que os contatos online estão dizendo agora (como o feed do Messenger).
   for (const c of contacts.values()) {
     if (c.status === 'offline' || c.blocked) continue;
-    if (c.music) addNovidade(c.email, `está ouvindo <b>🎵 ${esc(c.music)}</b>`, null, 0);
+    if (c.music) addNovidade(c.email, `está ouvindo <b>${icone('music')} ${esc(c.music)}</b>`, null, 0);
     else if (c.pm) addNovidade(c.email, `diz: “${nameHtml(c.pm)}”`, null, 0);
   }
 }
@@ -5637,7 +6137,7 @@ function novidadeContato(prev, c) {
   if (!c || c.blocked || c.pending) return;
   if (prev && prev.status === 'offline' && c.status !== 'offline') addNovidade(c.email, 'acabou de entrar.');
   if (prev && c.pm && c.pm !== prev.pm) addNovidade(c.email, `mudou a mensagem pessoal: “${nameHtml(c.pm)}”`);
-  if (prev && c.music && c.music !== prev.music) addNovidade(c.email, `está ouvindo <b>🎵 ${esc(c.music)}</b>`);
+  if (prev && c.music && c.music !== prev.music) addNovidade(c.email, `está ouvindo <b>${icone('music')} ${esc(c.music)}</b>`);
   if (prev && c.avatar && c.avatar !== prev.avatar) addNovidade(c.email, 'trocou a imagem de exibição.');
   renderNovidades();
 }
@@ -5958,13 +6458,14 @@ if ((MODO === 'conversa' || MODO === 'servidor') && !token) desktopPost({ type: 
 if (MODO === 'tela') {
   // Camada de efeitos do app de Windows: só toca winks (não entra na conta, não conecta).
   window.chrome?.webview?.addEventListener('message', e => {
+    if (e.data?.type === 'parar') return pararWinks();
     if (e.data?.type !== 'wink' || !winkValido(e.data.key)) return;
     playWink(e.data.key, e.data.token);
     const L = $('#winkLayer');
     const inicio = Date.now();
     clearInterval(L._fim);
     L._fim = setInterval(() => {
-      if (Date.now() - inicio > 600 && !L.childElementCount) { clearInterval(L._fim); desktopPost({ type: 'telaFim' }); }
+      if (Date.now() - inicio > 600 && !L.childElementCount && !tocandoWink) { clearInterval(L._fim); desktopPost({ type: 'telaFim' }); }
     }, 250);
   });
   desktopPost({ type: 'telaPronta' });

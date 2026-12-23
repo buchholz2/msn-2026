@@ -217,11 +217,11 @@ pub async fn baixar(app: &App, p: &Ped, mac: bool) -> Response {
         .unwrap_or_else(|| texto_simples(StatusCode::NOT_FOUND, format!("O app de {so} ainda não foi colocado neste servidor. Peça o {nome} para quem te convidou.")))
 }
 
-/// Winks 3D: vídeo (/winks/toc.mp4) e miniatura (/winks/toc.webp).
+/// Winks 3D: vídeo (/winks/toc.mp4), versão leve (/winks/toc.leve.mp4) e miniatura (/winks/toc.webp).
 pub async fn wink(app: &App, p: &Ped) -> Response {
     let nome = &p.caminho["/winks/".len()..];
     let tipo = match nome.split_once('.') {
-        Some((n, "mp4")) if n.bytes().all(|c| c.is_ascii_lowercase()) => "video/mp4",
+        Some((n, "mp4" | "leve.mp4")) if n.bytes().all(|c| c.is_ascii_lowercase()) => "video/mp4",
         Some((n, "webp")) if n.bytes().all(|c| c.is_ascii_lowercase()) => "image/webp",
         _ => return StatusCode::NOT_FOUND.into_response(),
     };

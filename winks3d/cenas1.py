@@ -32,7 +32,7 @@ def toc():
             a = TAU * i / n + R.uniform(-.25, .25); r = .05; p = [(0, y0, 0)]
             while r < alc * R.uniform(.7, 1.1): r += R.uniform(.12, .3); a += R.uniform(-.16, .16); p.append((r * math.cos(a), y0, r * math.sin(a)))
             if len(p) > 1: o = tubo(lin, p, .02, reto=True, raios=[1 - .8 * j / len(p) for j in range(len(p))]); cresce(o, lambda t, k=k: sai(fase(t, b[k], b[k] + .12))); anima(o, lambda t, k=k: {'esc': 1 if b[k] <= t < b[2] else 0})
-    v = mat('#dff2ff', rug=.03, vidro=.95, ior=1.3, emite=.12, cor_emite='#9fd4ff'); av = [0, .32, .75, 1.35, 2.2, 3.4]; setores = 15
+    C.scene.cycles.use_adaptive_sampling = False; v = mat('#eefaff', rug=.03, verniz=1, emite=.35, cor_emite='#9fdcff', alfa=.38, borda=1); av = [0, .32, .75, 1.35, 2.2, 3.4]; setores = 15
     for j in range(5):
         for i in range(setores):
             a0, a1 = TAU * (i + .5 * (j % 2)) / setores, TAU * (i + 1 + .5 * (j % 2)) / setores; pts = [(av[j] * math.cos(a0) + R.uniform(-.05, .05), av[j] * math.sin(a0)), (av[j + 1] * math.cos(a0), av[j + 1] * math.sin(a0) + R.uniform(-.06, .06)), (av[j + 1] * math.cos(a1), av[j + 1] * math.sin(a1)), (av[j] * math.cos(a1), av[j] * math.sin(a1))]
@@ -46,7 +46,7 @@ def balao():
     dur = 3.2; hit = .74; estudio(dur, contra=('#7fd0ff', '#b79bff')); no = nulo(); m = mat('#1f7bff', rug=.08, verniz=1, vidro=.55, pele=.2, c2='#5db4ff')
     girar(m, [(0, -1.35), (.35, -1.3), (.85, -1.0), (1.2, -.4), (1.25, .15), (1.0, .7), (.55, 1.08), (.2, 1.3), (.13, 1.42), (.24, 1.56), (.27, 1.62)], pai=no); rosca(m, .15, .07, (0, 0, 1.44), pai=no)
     def voo(t): k = fase(t, 0, hit); return {'pos': (mix(-5.5, 0, k), mix(7, -3.2, k), mix(-1.5, 0, k) + 2.3 * math.sin(math.pi * k)), 'rot': (t * 5, t * 7, t * 3), 'esc': [x * (1 if t < hit else 0) for x in gel(.12 * math.sin(t * 26))]}
-    anima(no, voo); ag = mat('#8fd6ff', rug=.02, vidro=.9, ior=1.33, verniz=1, emite=.3, cor_emite='#4db4ff'); R = random.Random(8); y = -3.0
+    anima(no, voo); ag = agua(); C.scene.cycles.use_adaptive_sampling = False; R = random.Random(8); y = -3.0
     # A mancha d'água na "tela": cresce, escorre e some.
     def borda(fs, r0, seme):
         Q = random.Random(seme); pt = [(Q.uniform(1.0, 1.55), Q.uniform(.15, .27)) for _ in range(fs)]; s_ = []
@@ -54,7 +54,7 @@ def balao():
             a = TAU * (i + Q.uniform(-.25, .25)) / fs
             for r_, d in ((.78, -.6 * l - .1), (r * .82, -l * .55), (r * .97, -l * .75), (r * 1.08, 0), (r * .97, l * .75), (r * .82, l * .55), (.78, .6 * l + .1)): s_.append((r0 * r_ * math.cos(a + d / max(r_, .8)), r0 * r_ * math.sin(a + d / max(r_, .8))))
         return arredonda(s_, .2, 4)
-    mancha = almofada(ag, borda(11, 1.2, 4), .2, res=190)
+    mancha = almofada(ag, borda(11, 1.2, 4), .42, res=190)
     anima(mancha, lambda t: {'pos': (0, y, -1.1 * fase(t, hit + .4, dur) ** 2), 'esc': (lambda s: (s, s, s * (1 + .22 * fase(t, hit + .3, dur))))(max(0, passa(fase(t, hit, hit + .22), 1.4)) * (1 - entra(fase(t, 2.6, 3.15)))) if t > hit else 0})
     for i in range(9):
         x = -1.5 + i * .37 + R.uniform(-.1, .1); z = R.uniform(-1.0, .2); q = R.uniform(1.0, 1.7); v = R.uniform(.5, 1.3); g = massa(ag, [((0, 0, 0), .13, (1, .5, 1.1)), *[((0, 0, .1 + .11 * k), .1 * (1 - k / 9), (1, .5, 1)) for k in range(8)]], voxel=.025)
@@ -66,15 +66,7 @@ def balao():
 @wink
 def rock():
     dur = 3.6; est = (.94, 1.15, 1.37, 1.58); hit = 2.23; estudio(dur, contra=('#ff5a3c', '#ffb02e'), ceu=.4); no = nulo(); g = nulo(no); g.location = (-.35, 0, 0)
-    corpo = [(-1.55, -.75), (-1.75, -.1), (-1.5, .45), (-1.05, .5), (-.75, .32), (-.35, .5), (.25, 1.05), (.45, .95), (.2, .5), (.1, .18), (.12, -.2), (.35, -.55), (.55, -.95), (.3, -1.08), (-.3, -.62), (-.75, -.52), (-1.1, -.85)]
-    def macio(p, n=6): N = len(p); return [tuple(.5 * ((2 * p[i][d]) + (-p[i - 1][d] + p[(i + 1) % N][d]) * u + (2 * p[i - 1][d] - 5 * p[i][d] + 4 * p[(i + 1) % N][d] - p[(i + 2) % N][d]) * u * u + (-p[i - 1][d] + 3 * p[i][d] - 3 * p[(i + 1) % N][d] + p[(i + 2) % N][d]) * u ** 3) for d in (0, 1)) for i in range(N) for u in np.linspace(0, 1, n, endpoint=False)]
-    chapa(mat('#d90b1f', rug=.08, verniz=1, c2='#ff3b1f'), macio(corpo), .36, .1, pai=g); chapa(mat('#fdfdfd', rug=.12, verniz=1), macio([(-1.0, -.42), (-1.15, .1), (-.7, .2), (-.2, .3), (.12, .5), (-.02, .1), (0, -.2), (.15, -.55), (-.35, -.45)]), .05, .02, pai=g, pos=(0, -.2, 0))
-    caixa(mat('#8a4a22', rug=.3, verniz=1), (3.0, .16, .3), (1.6, -.12, .02), pai=g, chanfro=.05); caixa(mat('#2a1710', rug=.35, verniz=.5), (2.95, .05, .28), (1.55, -.22, .02), pai=g, chanfro=.015); cr = prata()
-    for i in range(12): caixa(cr, (.025, .03, .28), (.3 + 2.7 * (1 - .9 ** i) / (1 - .9 ** 12), -.25, .02), pai=g, chanfro=.008)
-    chapa(mat('#d90b1f', rug=.08, verniz=1), macio([(3.0, -.14), (3.0, .2), (3.35, .28), (4.0, .5), (4.1, .3), (3.9, .02), (3.95, -.2), (3.4, -.2)]), .14, .04, pai=g, pos=(0, -.1, 0))
-    for i in range(6): cilindro(cr, .05, .12, (3.35 + i * .11, -.1, .42 + i * .025), pai=g, chanfro=.01); bola(cr, .06, (3.35 + i * .11, -.1, .53 + i * .025), esc=(1, .6, 1), pai=g, seg=16); capsula(cr, (-.95, -.28, -.09 + i * .042), (3.3, -.27, -.05 + i * .03), .008, pai=g) if False else tubo(cr, [(-.95, -.29, -.09 + i * .042), (1, -.28, -.07 + i * .036), (3.3 + i * .1, -.26, -.05 + i * .03)], .009, pai=g)
-    for x in (-.72, -.42, -.12): caixa(mat('#161616', rug=.25, verniz=.6), (.14, .08, .42), (x, -.24, .02), pai=g, chanfro=.03)
-    caixa(cr, (.2, .1, .4), (-1.0, -.26, .02), pai=g, chanfro=.03); [cilindro(ouro(), .07, .1, p, rot=(math.pi / 2, 0, 0), pai=g, chanfro=.02) for p in ((-.75, -.26, -.42), (-1.05, -.26, -.55), (-1.3, -.26, -.4))]
+    guitarra(g)
     def toca(t):
         j = sum(tremor(t - k, 7, 9) for k in est); sobe = suave(fase(t, 1.72, 2.02)); bate = entra(fase(t, 2.04, hit), 2); q = tremor(t - hit, 6, 5)
         return {'pos': (.2 * j, -.4 * j, mix(-5, 0, passa(fase(t, .1, .6), 1.4)) + .9 * sobe - 1.55 * bate + .3 * q), 'rot': (0, -.55 + .13 * j - .75 * sobe + 1.35 * bate + .12 * q, .25 * math.sin(t * 2) * (1 - bate)), 'esc': (1.05 + .06 * abs(j)) * some(t, dur)}

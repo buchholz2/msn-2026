@@ -2,7 +2,7 @@
 //! do servidor dentro, com as regras de segurança do app.
 use crate::util::*;
 use crate::webview::{campo, enviar, navegar, txt, Web};
-use crate::{config, dwm_margens, lista, tela, webview};
+use crate::{config, dwm_margens, lista, tela, visor, webview};
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -185,10 +185,13 @@ impl Janela {
                     COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS, COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY].contains(&k) && mesma_origem(&txt(|p| a.Uri(p)));
                 a.SetState(if pode { COREWEBVIEW2_PERMISSION_STATE_ALLOW } else { COREWEBVIEW2_PERMISSION_STATE_DENY })
             })), &mut t)?;
-            w.web.add_NewWindowRequested(&NewWindowRequestedEventHandler::create(Box::new(|_, a| {
+            w.web.add_NewWindowRequested(&NewWindowRequestedEventHandler::create(Box::new(move |_, a| {
                 let Some(a) = a else { return Ok(()) };
+                let u = txt(|p| a.Uri(p));
+                // Janela em branco: é a tela compartilhada indo para uma janela só dela.
+                if u.is_empty() || u == "about:blank" { return visor::abrir(h, a); }
                 a.SetHandled(true)?;
-                abrir_fora(&txt(|p| a.Uri(p)));
+                abrir_fora(&u);
                 Ok(())
             })), &mut t)?;
             // Links para outros sites abrem no navegador normal, não dentro do app.
@@ -222,6 +225,7 @@ impl Janela {
             if let Ok(w14) = w.web.cast::<ICoreWebView2_14>() {
                 w14.add_ServerCertificateErrorDetected(&ServerCertificateErrorDetectedEventHandler::create(Box::new(move |_, a| { if let Some(a) = a { certificado(h, a)?; } Ok(()) })), &mut t)?;
             }
+            visor::vigiar_tela_cheia(h, w)?;
             if self.tipo == Tipo::Lista {
                 w.web.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(move |w, a| {
                     let (Some(w), Some(a)) = (w, a) else { return Ok(()) };
@@ -273,6 +277,8 @@ impl Janela {
                 if !simples(&k, 1..=44, "") || !tela::wink(h, &k, &tk) { self.post(json!({ "type": "telaRecusou", "key": k })); }
                 self.piscar();
             }
+            "telaParar" => tela::parar(),
+            "telaCheia" => visor::tela_cheia(h, campo(v, "sim") == "true"),
             "attention" => self.piscar(),
             "notify" => lista::balao(&campo(v, "title"), &campo(v, "body")),
             "janela" => lista::abrir_janela(&campo(v, "tipo"), &campo(v, "id"), campo(v, "fundo") == "true", &campo(v, "extra")),
@@ -387,7 +393,7 @@ unsafe extern "system" fn procedimento(h: HWND, m: u32, w: WPARAM, l: LPARAM) ->
             SetWindowLongW(h, GWL_STYLE, e);
             return r;
         }
-        WM_NCHITTEST if !IsZoomed(h).as_bool() => {
+        WM_NCHITTEST if !IsZoomed(h).as_bool() && !visor::em_tela_cheia(h) => {
             let mut r = RECT::default();
             let _ = GetWindowRect(h, &mut r);
             let (x, y, b) = (i32::from(l.0 as i16), i32::from((l.0 >> 16) as i16), 7 * escala(h) / 96);
@@ -417,6 +423,7 @@ unsafe extern "system" fn procedimento(h: HWND, m: u32, w: WPARAM, l: LPARAM) ->
         WM_CLOSE => {
             // Fechar a lista no X manda para a bandeja, como o MSN antigo. Sair de verdade é pelo menu da bandeja.
             if j.tipo == Tipo::Lista && !lista::saindo() { let _ = ShowWindow(h, SW_HIDE); lista::foi_para_bandeja(); return LRESULT(0); }
+            visor::tela_cheia(h, false);
             j.guardar_tamanho();
             let _ = DestroyWindow(h);
             return LRESULT(0);

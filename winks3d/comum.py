@@ -60,8 +60,8 @@ def letreiro(t, t0, dur, tam=1.1, pos=(0, -1, -1.75), m=None, esp=.3):
         anima(o, lambda q, i=i, p=p: {'pos': p + Vector((0, 0, .5 * max(0, math.sin(math.pi * fase(q, t0 + i * .06, t0 + i * .06 + .35))) + .05 * math.sin(q * 5 + i))), 'esc': pop(q, t0 + i * .06, .35) * some(q, dur), 'rot': (math.pi / 2, .05 * math.sin(q * 4 + i), (1 - sai(fase(q, t0 + i * .06, t0 + i * .06 + .45))) * 2.2)})
 def bolas_fumaca(lista, m=None, voxel=None):
     """Fumacinha de massinha: (origem, velocidade, instante, tamanho, vida)."""
-    b = bola(m or mat('#ffffff', rug=.8, pele=.5), 1); b.hide_render = True
-    for p, v, t0, s, vida in lista: o = copia(b); o.hide_render = False; anima(o, lambda t, p=Vector(p), v=Vector(v), t0=t0, s=s, vida=vida: {'pos': p + v * ((1 - math.exp(-1.8 * max(0, t - t0))) / 1.8), 'esc': s * sai((t - t0) / .35) * (1 - entra(fase(t, t0 + vida * .45, t0 + vida), 1.5)) if t > t0 else 0})
+    q = random.Random(4); b = massa(m or mat('#ffffff', rug=.85, pele=.5), [((0, 0, 0), .8), *[(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, .8))).normalized() * .62, q.uniform(.38, .6)) for _ in range(9)]], voxel=.05, alisa=4); b.hide_render = True
+    for k, (p, v, t0, s, vida) in enumerate(lista): o = copia(b); o.hide_render = False; o.rotation_euler = (k * 1.3, k * 2.1, k * .7); anima(o, lambda t, p=Vector(p), v=Vector(v), t0=t0, s=s, vida=vida: {'pos': p + v * ((1 - math.exp(-1.8 * max(0, t - t0))) / 1.8), 'esc': s * sai((t - t0) / .35) * (1 - entra(fase(t, t0 + vida * .45, t0 + vida), 1.5)) if t > t0 else 0})
 AMARELO = ('#ff9d1f', '#ffd64a')
 def carinha(pai=None, r=1.55): return bola(bala(*AMARELO), r, pai=pai, seg=96)
 def sapo_corpo(pai):
@@ -75,3 +75,16 @@ def sapo_corpo(pai):
     d['boca'] = arco(pai, mat('#0e4d22', rug=.4), (0, -1.02, .4), .5, .2, .035); d['boca'].data.splines[0]
     for s in (-1, 1): massa(pele, [((s * 1.05, .15, -.85), .5, (1, 1.05, .8)), *dedo((s * 1.1, -.3, -1.1), (s * 1.45, -.75, -1.2), .15, .12), *dedo((s * 1.05, -.3, -1.1), (s * 1.1, -.85, -1.2), .15, .12), *dedo((s * 1.1, -.2, -1.1), (s * 1.6, -.4, -1.2), .14, .1)], pai=pai, voxel=.05); massa(pele, [*dedo((s * .62, -.7, -.5), (s * .5, -1.0, -1.05), .15), ((s * .5, -1.08, -1.14), .17, (1.2, 1.2, .6))], pai=pai, voxel=.045)
     return d
+AGUA = dict(c='#6fcbff', rug=.03, verniz=1, emite=.14, cor_emite='#1f9dff', alfa=.5, borda=.98, relevo=.5, escala=3)
+def agua(**k): return mat(**{**AGUA, **k})
+def guitarra(g):
+    corpo = [(-1.55, -.75), (-1.75, -.1), (-1.5, .45), (-1.05, .5), (-.75, .32), (-.35, .5), (.25, 1.05), (.45, .95), (.2, .5), (.1, .18), (.12, -.2), (.35, -.55), (.55, -.95), (.3, -1.08), (-.3, -.62), (-.75, -.52), (-1.1, -.85)]
+    def macio(p, n=6): N = len(p); return [tuple(.5 * ((2 * p[i][d]) + (-p[i - 1][d] + p[(i + 1) % N][d]) * u + (2 * p[i - 1][d] - 5 * p[i][d] + 4 * p[(i + 1) % N][d] - p[(i + 2) % N][d]) * u * u + (-p[i - 1][d] + 3 * p[i][d] - 3 * p[(i + 1) % N][d] + p[(i + 2) % N][d]) * u ** 3) for d in (0, 1)) for i in range(N) for u in np.linspace(0, 1, n, endpoint=False)]
+    chapa(mat('#d90b1f', rug=.08, verniz=1, c2='#ff3b1f'), macio(corpo), .36, .1, pai=g); chapa(mat('#fdfdfd', rug=.12, verniz=1), macio([(-1.0, -.42), (-1.15, .1), (-.7, .2), (-.2, .3), (.12, .5), (-.02, .1), (0, -.2), (.15, -.55), (-.35, -.45)]), .05, .02, pai=g, pos=(0, -.2, 0))
+    caixa(mat('#8a4a22', rug=.3, verniz=1), (3.0, .16, .3), (1.6, -.12, .02), pai=g, chanfro=.05); caixa(mat('#2a1710', rug=.35, verniz=.5), (2.95, .05, .28), (1.55, -.22, .02), pai=g, chanfro=.015)
+    cr = prata()
+    for i in range(12): caixa(cr, (.025, .03, .28), (.3 + 2.7 * (1 - .9 ** i) / (1 - .9 ** 12), -.25, .02), pai=g, chanfro=.008)
+    chapa(mat('#d90b1f', rug=.08, verniz=1), macio([(3.0, -.14), (3.0, .2), (3.35, .28), (4.0, .5), (4.1, .3), (3.9, .02), (3.95, -.2), (3.4, -.2)]), .14, .04, pai=g, pos=(0, -.1, 0))
+    for i in range(6): cilindro(cr, .05, .12, (3.35 + i * .11, -.1, .42 + i * .025), pai=g, chanfro=.01); bola(cr, .06, (3.35 + i * .11, -.1, .53 + i * .025), esc=(1, .6, 1), pai=g, seg=16); capsula(cr, (-.95, -.28, -.09 + i * .042), (3.3, -.27, -.05 + i * .03), .008, pai=g) if False else tubo(cr, [(-.95, -.29, -.09 + i * .042), (1, -.28, -.07 + i * .036), (3.3 + i * .1, -.26, -.05 + i * .03)], .009, pai=g)
+    for x in (-.72, -.42, -.12): caixa(mat('#161616', rug=.25, verniz=.6), (.14, .08, .42), (x, -.24, .02), pai=g, chanfro=.03)
+    caixa(cr, (.2, .1, .4), (-1.0, -.26, .02), pai=g, chanfro=.03); [cilindro(ouro(), .07, .1, p, rot=(math.pi / 2, 0, 0), pai=g, chanfro=.02) for p in ((-.75, -.26, -.42), (-1.05, -.26, -.55), (-1.3, -.26, -.4))]

@@ -93,6 +93,7 @@ class JanelaWeb: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigatio
         conf.mediaTypesRequiringUserActionForPlayback = []
         conf.applicationNameForUserAgent = "MSN2026Mac/1.0"
         conf.preferences.javaScriptCanOpenWindowsAutomatically = false
+        conf.preferences.isElementFullscreenEnabled = true // tela cheia dos vídeos da chamada
         if UserDefaults.standard.bool(forKey: "dev") { conf.preferences.setValue(true, forKey: "developerExtrasEnabled") }
         let ucc = WKUserContentController()
         ucc.addUserScript(WKUserScript(source: ponteJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -168,6 +169,7 @@ class JanelaWeb: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigatio
 
     // MARK: mensagens da página
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        if let w = m.webView, w !== web { Visor.mensagem(w, m); return } // veio da tela compartilhada em outra janela
         guard m.frameInfo.isMainFrame, let s = m.body as? String, let d = s.data(using: .utf8),
               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let tipoMsg = j["type"] as? String else { return }
         let doServidor = mesmaOrigem(m.frameInfo.request.url) || mesmaOrigem(web.url)
@@ -199,6 +201,8 @@ class JanelaWeb: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigatio
             }
             if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
             return true
+        case "telaParar": Tela.shared.parar(); return true
+        case "telaCheia": telaCheia(window, (j["sim"] as? Bool) == true); return true
         default: return false
         }
     }
@@ -272,6 +276,9 @@ class JanelaWeb: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigatio
     func downloadDidFinish(_ d: WKDownload) { NSSound(named: "Glass")?.play() }
 
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // Janela em branco: é a tela compartilhada indo para uma janela só dela.
+        let u = a.request.url?.absoluteString ?? ""
+        if u.isEmpty || u == "about:blank" { return Visor(conf: c, medidas: windowFeatures, perto: window).web }
         abrirFora(a.request.url)
         return nil
     }
@@ -587,12 +594,67 @@ final class Conversa: JanelaWeb {
     }
 }
 
+// MARK: - Tela compartilhada em uma janela só dela
+
+/// A chamada pediu tela cheia (ou para sair dela).
+func telaCheia(_ w: NSWindow, _ sim: Bool) { if w.styleMask.contains(.fullScreen) != sim { w.toggleFullScreen(nil) } }
+
+/// Quem desenha é a página da chamada (public/app.js, abrirJanelaTela); aqui é só uma janela comum do Mac.
+final class Visor: NSObject, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate {
+    private static var abertos: [Visor] = []
+    let window: NSWindow
+    let web: WKWebView
+    private var observador: NSKeyValueObservation?
+    private var fechada = false
+
+    init(conf: WKWebViewConfiguration, medidas: WKWindowFeatures, perto: NSWindow) {
+        let area = (perto.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+        let l = min(max(CGFloat(medidas.width?.doubleValue ?? 960), 320), area.width), a = min(max(CGFloat(medidas.height?.doubleValue ?? 540), 200), area.height - 28)
+        let r = NSRect(x: area.midX - l / 2, y: area.midY - a / 2, width: l, height: a)
+        web = WKWebView(frame: NSRect(origin: .zero, size: r.size), configuration: conf)
+        window = NSWindow(contentRect: r, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        super.init()
+        web.uiDelegate = self
+        web.navigationDelegate = self
+        window.title = "Tela compartilhada — MSN 2026"
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = .black
+        window.minSize = NSSize(width: 340, height: 220)
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.delegate = self
+        window.contentView = web
+        observador = web.observe(\.title) { [weak self] w, _ in if let t = w.title, !t.isEmpty { self?.window.title = t } }
+        Visor.abertos.append(self)
+        window.makeKeyAndOrderFront(nil)
+    }
+    static func mensagem(_ w: WKWebView, _ m: WKScriptMessage) {
+        guard let v = abertos.first(where: { $0.web === w }), let s = m.body as? String, let d = s.data(using: .utf8),
+              let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let t = j["type"] as? String else { return }
+        let sim = (j["sim"] as? Bool) == true
+        if t == "noTopo" { v.window.level = sim ? .floating : .normal }
+        if t == "telaCheia" { telaCheia(v.window, sim) }
+    }
+    func webViewDidClose(_ w: WKWebView) { window.close() }
+    // Só a página em branco que a chamada preenche: nada de navegar para outro lugar.
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler((a.request.url?.absoluteString ?? "about:blank").hasPrefix("about:blank") ? .allow : .cancel)
+    }
+    func windowWillClose(_ n: Notification) {
+        if fechada { return }
+        fechada = true
+        web.evaluateJavaScript("window.close()", completionHandler: nil) // avisa a chamada: a tela volta para lá
+        observador = nil
+        DispatchQueue.main.async { Visor.abertos.removeAll { $0 === self } }
+    }
+}
+
 // MARK: - Winks por cima da tela inteira
 
 final class Tela: JanelaWeb {
     static let shared = Tela()
     private var pronta = false
-    private var pendente: [String: Any]?
+    private var pendentes: [[String: Any]] = []
     private var carregou = false
 
     init() {
@@ -607,19 +669,22 @@ final class Tela: JanelaWeb {
         var msg: [String: Any] = ["type": "wink", "key": chave]
         if !token.isEmpty { msg["token"] = token }
         if let s = tela ?? NSScreen.main { window.setFrame(s.frame, display: false) }
-        pendente = msg
+        if pendentes.count < 12 { pendentes.append(msg) } // vários em seguida: a página toca um atrás do outro
         if !carregou { carregou = true; carregar(Cfg.servidor + "/?app=tela") }
         else if pronta { enviar() }
         return true
     }
     private func enviar() {
-        guard let m = pendente else { return }
-        pendente = nil
-        window.alphaValue = 0
-        window.orderFrontRegardless()
-        post(m)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in self?.window.alphaValue = 1 }
+        guard !pendentes.isEmpty else { return }
+        if !window.isVisible {
+            window.alphaValue = 0
+            window.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in self?.window.alphaValue = 1 }
+        }
+        pendentes.forEach { post($0) }
+        pendentes = []
     }
+    func parar() { pendentes = []; if pronta { post(["type": "parar"]) } }
     override func tratar(_ t: String, _ j: [String: Any]) {
         if t == "telaPronta" { pronta = true; enviar() }
         else if t == "telaFim" { window.orderOut(nil) }

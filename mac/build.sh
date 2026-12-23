@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SERVIDOR=""
-VERSAO_CURTA="2.0"
+VERSAO_CURTA="2.1"
 for a in "$@"; do
   case "$a" in
     --servidor=*) SERVIDOR="${a#--servidor=}" ;;

@@ -1,6 +1,6 @@
 [package]
 name = "msn-servidor"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 publish = false
 description = "Servidor do MSN 2026: HTTP, WebSocket, presença, mensagens e sinalização das chamadas"

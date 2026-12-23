@@ -6,7 +6,8 @@ use crate::jogos;
 use crate::js::*;
 use serde_json::{json, Value};
 
-const WINKS: &[&str] = &["toc", "balao", "flechada", "rock", "danca", "bu", "fogos", "unicornio", "dinheiro", "foguete", "gol", "coroa", "beijo", "coracoes", "risada", "chuva", "festa", "sapo", "fogo", "tchau", "flores", "estrelas", "raio", "bolo", "ideia", "ovni", "sorvete", "porquinho", "careta", "balada", "mosca"];
+const WINKS: &[&str] = &["toc", "balao", "flechada", "rock", "danca", "bu", "fogos", "unicornio", "dinheiro", "foguete", "gol", "coroa", "beijo", "coracoes", "risada", "chuva", "festa", "sapo", "fogo", "tchau", "flores", "estrelas", "raio", "bolo", "ideia", "ovni", "sorvete", "porquinho", "careta", "balada", "mosca",
+    "roqueiro", "et", "sorriso", "gargalhada", "bexigada", "dancarino", "casquinha", "paixao", "espiada", "beijoca", "porco", "reverencia"];
 /// Som de assinatura: o que os amigos ouvem quando a pessoa entra (sintetizado no app).
 const SONS: &[&str] = &["arpejo", "sininho", "moedinha", "fanfarra", "gotas", "xilofone", "robo", "laser", "batucada", "harpa"];
 const MAX_P2P: f64 = 4.0 * 1024.0 * 1024.0 * 1024.0;
@@ -150,7 +151,7 @@ impl Estado {
                 if self.lim.nudge.atingido(&format!("{eu} {id}"), 1, 5000) { return self.enviar(ws, json!({ "t": "nudgeLimit", "conv": id })); }
                 self.entregar(&id, eu, json!({ "type": "nudge" }));
             }
-            "wink" => self.c_wink(eu, d),
+            "wink" => self.c_wink(eu, d, ws),
             // "Meus winks": os que a pessoa subiu e os que ela guardou dos amigos.
             "winkAdd" => {
                 let f = texto(d.get("fileId"));
@@ -352,14 +353,14 @@ impl Estado {
         }
         self.entregar(conv, eu, corpo);
     }
-    fn c_wink(&mut self, eu: &str, d: &Value) {
+    fn c_wink(&mut self, eu: &str, d: &Value, ws: &str) {
         let (id, k) = (texto(d.get("conv")), texto(d.get("wink")));
         if id.starts_with("ch:") || !self.pode_postar(eu, &id) { return; }
         // Wink próprio ("u-<arquivo>"): um GIF/vídeo que alguém subiu como wink.
         let prop = k.strip_prefix("u-").and_then(|f| self.db.files.get(f).filter(|x| x.kind == "wink").map(|x| (f.to_string(), cortar(&x.name, 40))));
         if prop.is_none() && !WINKS.contains(&k.as_str()) { return; }
-        // No máximo 4 a cada 10 s por pessoa e conversa (ninguém fica soterrado de efeitos na tela).
-        if self.lim.wink.atingido(&format!("{eu} {id}"), 4, 10_000) { return; }
+        // Dá para mandar vários em seguida (na tela eles tocam um atrás do outro), mas sem soterrar ninguém: 10 a cada 20 s.
+        if self.lim.wink.atingido(&format!("{eu} {id}"), 10, 20_000) { return self.erro(ws, "Calma! Espere um pouquinho para mandar mais winks."); }
         self.entregar(&id, eu, match prop { Some((f, n)) => json!({ "type": "wink", "wink": k, "fileId": f, "wn": n }), None => json!({ "type": "wink", "wink": k }) });
     }
     fn c_jogo(&mut self, eu: &str, d: &Value) {

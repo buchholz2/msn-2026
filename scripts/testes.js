@@ -160,8 +160,12 @@ async function client(email, name, birth) {
   ok(kid.last('me').me.winks?.some(w => w.id === wid), 'quem recebe pode guardar o wink nos seus (como no MSN)');
   const antesLimite = kid.all('msg').filter(x => x.m.type === 'wink').length;
   ana.send({ t: 'wink', conv: dmAK, wink: 'u-AAAAAAAAAAAAAAAAAAAAAA' });
-  ana.send({ t: 'wink', conv: dmAK, wink: 'fogos' }); ana.send({ t: 'wink', conv: dmAK, wink: 'fogos' }); await sleep(150);
-  ok(kid.all('msg').filter(x => x.m.type === 'wink').length - antesLimite === 1, 'wink: arquivo inexistente é ignorado e o limite (4 em 10 s) segura a enxurrada');
+  for (const w of ['roqueiro', 'et', 'porco', 'reverencia', 'beijoca']) ana.send({ t: 'wink', conv: dmAK, wink: w });
+  await sleep(150);
+  ok(kid.all('msg').filter(x => x.m.type === 'wink').slice(antesLimite).map(x => x.m.wink).join() === 'roqueiro,et,porco,reverencia,beijoca', 'winks: dá para mandar vários em seguida, na ordem (arquivo inexistente é ignorado)');
+  for (let i = 0; i < 6; i++) ana.send({ t: 'wink', conv: dmAK, wink: 'fogos' });
+  await sleep(150);
+  ok(kid.all('msg').filter(x => x.m.type === 'wink').length === winksAntes + 10 && /Calma/.test(ana.last('err')?.text), 'winks: o limite (10 em 20 s) segura a enxurrada e avisa quem mandou');
 
   // Jogo da Velha: o servidor confere a vez, a casa e quem ganhou.
   ana.send({ t: 'jogo', conv: dmAK, jogo: 'velha' }); await sleep(150);
@@ -474,6 +478,8 @@ async function client(email, name, birth) {
   // Winks 3D: vídeo em pedaços (Range), guardado no computador, e só nomes de wink são aceitos.
   const wk = await cru('/winks/coroa.mp4?v=1'), pedaco = await cru('/winks/coroa.mp4?v=1', { Range: 'bytes=0-99' });
   ok(wk.s === 200 && wk.h['content-type'] === 'video/mp4' && /immutable/.test(wk.h['cache-control']) && pedaco.s === 206 && pedaco.b.equals(wk.b.subarray(0, 100)), 'winks 3D: o vídeo vem guardável e aceita pedaços');
+  const leve = await cru('/winks/gol.leve.mp4?v=2', { Range: 'bytes=0-9' });
+  ok(leve.s === 206 && leve.h['content-type'] === 'video/mp4' && (await cru('/winks/gol.outro.mp4')).s === 404, 'winks 3D: versão leve para celular e internet lenta');
   ok((await cru('/winks/coroa.webp')).h['content-type'] === 'image/webp' && (await Promise.all(['/winks/', '/winks/naotem.mp4', '/winks/coroa.txt', '/winks/..%2f.env', '/winks/%2e%2e/package.json', '/winks/../package.json'].map(p => cru(p)))).every(r => r.s === 404), 'winks 3D: nada além dos winks sai dessa pasta');
   // Janela de conversa: login e pedido da conversa na mesma leva (sem esperar o hello).
   const wsJ = new WebSocket(B.replace('http', 'ws') + '/ws');

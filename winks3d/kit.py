@@ -1,15 +1,16 @@
 """Kit dos winks 3D do MSN 2026: materiais, formas, movimento, luz de estúdio e saída com transparência.
 
 Cada wink é uma função em cenas*.py. Tudo é modelado em código (nenhum modelo de terceiros).
-Saída: mp4 H.264 com DOIS andares — em cima a cor (já multiplicada pela transparência), embaixo a transparência.
-O navegador junta os dois num <canvas> WebGL (public/wink3d.js): vale para Windows, Mac e celular.
+Saída: mp4 H.264 de 1440p a 60 quadros com DOIS andares — em cima a cor (já multiplicada pela transparência), embaixo a transparência.
+O navegador junta os dois num <canvas> WebGL (telaWink, em public/app.js): vale para Windows, Mac e celular.
 """
 import bpy, math, os, random, subprocess, sys, time
 import numpy as np
 from mathutils import Vector, Matrix, Euler, noise
 
-FPS = 30
-L, A = 1600, 900
+FPS = int(os.environ.get('WINK_FPS', 60))
+L, A = 2560, 1440
+FINO = .72          # malha mais fina (o vídeo agora é 1440p)
 TAU = math.tau
 C = bpy.context
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +35,7 @@ def quica(x):
 def cor(h):
     h = h.lstrip('#'); v = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in v) + (1.0,)
-def mat(c='#ffffff', rug=.35, metal=0, verniz=0, emite=0, vidro=0, pele=0, ior=1.45, alfa=1, brilho_tecido=0, relevo=0, escala=20, c2=None, cor_emite=None, aniso=0):
+def mat(c='#ffffff', rug=.35, metal=0, verniz=0, emite=0, vidro=0, pele=0, ior=1.45, alfa=1, brilho_tecido=0, relevo=0, escala=20, c2=None, cor_emite=None, aniso=0, borda=None):
     m = bpy.data.materials.new('m'); m.use_nodes = True
     n = m.node_tree.nodes; k = m.node_tree.links; b = n['Principled BSDF']; e = b.inputs
     e['Base Color'].default_value = cor(c); e['Roughness'].default_value = rug; e['Metallic'].default_value = metal
@@ -52,6 +53,8 @@ def mat(c='#ffffff', rug=.35, metal=0, verniz=0, emite=0, vidro=0, pele=0, ior=1
         t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = escala; t.inputs['Detail'].default_value = 6
         p = n.new('ShaderNodeBump'); p.inputs['Strength'].default_value = relevo; p.inputs['Distance'].default_value = .05
         k.new(t.outputs[0], p.inputs['Height']); k.new(p.outputs[0], e['Normal'])
+    if borda is not None:  # translúcido no meio, mais fechado onde a superfície vira de lado (água)
+        w = n.new('ShaderNodeLayerWeight'); w.inputs['Blend'].default_value = .35; r = n.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value = alfa; r.inputs['To Max'].default_value = borda; k.new(w.outputs['Facing'], r.inputs['Value']); k.new(r.outputs[0], e['Alpha'])
     m.diffuse_color = cor(c)
     return m
 def ouro(): return mat('#ffc23a', rug=.2, metal=1, emite=.16, cor_emite='#ff9408')
@@ -102,8 +105,8 @@ def massa(m, bolas, pai=None, voxel=.05, alisa=6, sub=0):
         p, r = Vector(it[0]), it[1]; e = it[2] if len(it) > 2 else (1, 1, 1); R = Euler(it[3]).to_matrix() if len(it) > 3 else Matrix.Identity(3)
         v = (bv * np.array(e) * r) @ np.array(R).T + np.array(p); q = sum(map(len, vs)); vs.append(v); fs += [tuple(i + q for i in f) for f in bf]
     me = bpy.data.meshes.new('massa'); me.from_pydata(np.concatenate(vs).tolist(), [], fs); o = _obj('massa', me, m, pai)
-    d = o.modifiers.new('r', 'REMESH'); d.mode = 'VOXEL'; d.voxel_size = voxel; d.use_smooth_shade = True
-    s = o.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = alisa
+    d = o.modifiers.new('r', 'REMESH'); d.mode = 'VOXEL'; d.voxel_size = voxel * FINO; d.use_smooth_shade = True
+    s = o.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = int(alisa / FINO)
     if sub: o.modifiers.new('u', 'SUBSURF').render_levels = sub
     return aplicar(o)
 def aplicar(o):
@@ -192,16 +195,17 @@ def anima(o, f):
         d = f(q / FPS) or {}; e = d.get('esc', base[2]); e = (e,) * 3 if isinstance(e, (int, float)) else e
         v['location'].append(d.get('pos', base[0])); v['rotation_euler'].append(d.get('rot', base[1])); v['scale'].append([x if abs(x) > 1e-4 else 1e-4 for x in e])
     curvas(o, v); return o
+_FEITO = set()   # o que já tem curva: animar de novo troca a antiga, mesmo que agora fique parado
 def curvas(o, v):
     o.animation_data_create(); ac = o.animation_data.action or bpy.data.actions.new('a'); o.animation_data.action = ac
     for via, vals in v.items():
         arr = np.array(vals, dtype=float); arr = arr[:, None] if arr.ndim == 1 else arr
         for i in range(arr.shape[1]):
-            if np.ptp(arr[:, i]) < 1e-7:
+            if np.ptp(arr[:, i]) < 1e-7 and (o.name, via, i) not in _FEITO:
                 if arr.shape[1] > 1: getattr(o, via)[i] = arr[0, i]
                 continue
-            fc = ac.fcurve_ensure_for_datablock(o, via, index=i) if arr.shape[1] > 1 else ac.fcurve_ensure_for_datablock(o, via)
-            fc.keyframe_points.add(len(arr)); co = np.empty(len(arr) * 2); co[::2] = np.arange(-1, len(arr) - 1); co[1::2] = arr[:, i]
+            _FEITO.add((o.name, via, i)); fc = ac.fcurve_ensure_for_datablock(o, via, index=i) if arr.shape[1] > 1 else ac.fcurve_ensure_for_datablock(o, via)
+            fc.keyframe_points.clear(); fc.keyframe_points.add(len(arr)); co = np.empty(len(arr) * 2); co[::2] = np.arange(-1, len(arr) - 1); co[1::2] = arr[:, i]
             fc.keyframe_points.foreach_set('co', co); fc.keyframe_points.foreach_set('interpolation', [1] * len(arr)); fc.update()
 def anima_valor(dono, via, f):
     """Anima um número solto: força de luz, emissão de material (dono = id, via = caminho)."""
@@ -226,7 +230,8 @@ def espirro(moldes, n, origem, t0, forca=(4, 9), grav=9.8, dur=(1.2, 2.2), leque
 # ------------------------------------------------------------------ estúdio
 def area(pos, forca, tam=3, c='#ffffff', alvo=(0, 0, 0), alt=None):
     l = bpy.data.lights.new('l', 'AREA'); l.energy = forca; l.color = cor(c)[:3]; l.size = tam
-    if alt: l.shape = 'RECTANGLE'; l.size_y = alt
+    l.shape = 'ELLIPSE' if alt else 'DISK'          # reflexo redondo: nada de "janelinhas" quadradas no brilho
+    if alt: l.size_y = alt
     o = _obj('luz', l); o.visible_transmission = False; o.location = pos; o.rotation_euler = (Vector(alvo) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); return o
 def ponto(pos, forca, c='#ffffff', r=.2, pai=None): l = bpy.data.lights.new('p', 'POINT'); l.energy = forca; l.color = cor(c)[:3]; l.shadow_soft_size = r; o = _obj('p', l, pai=pai); o.location = pos; return o
 def estudio(dur, dist=12, lente=50, alt=0, alvo=(0, 0, 0), contra=('#7fb4ff', '#ff8fd0'), ceu=.55, forca=1.0):
@@ -236,7 +241,7 @@ def estudio(dur, dist=12, lente=50, alt=0, alvo=(0, 0, 0), contra=('#7fb4ff', '#
     s.render.fps = FPS; s.frame_start = 0; s.frame_end = CENA.n - 1; s.render.resolution_x = L; s.render.resolution_y = A; s.render.film_transparent = True
     cam = bpy.data.cameras.new('c'); cam.lens = lente; o = _obj('camera', cam); o.location = (0, -dist, alt); o.rotation_euler = (Vector(alvo) - o.location).to_track_quat('-Z', 'Y').to_euler(); s.camera = o
     f = forca * dist * dist / 144
-    area((-6, -8, 8), 1500 * f, 5); area((8, -7, 1), 380 * f, 6, '#dfeaff'); area((-7, 6, 5), 800 * f, 3, contra[0], alt=6); area((7, 6, 3), 800 * f, 3, contra[1], alt=6); area((0, -3, -8), 160 * f, 6, '#ffe9d8')
+    area((-6, -8, 8), 1500 * f, 5); area((8, -7, 1), 380 * f, 6, '#dfeaff').visible_glossy = False; area((-7, 6, 5), 800 * f, 3, contra[0], alt=6); area((7, 6, 3), 800 * f, 3, contra[1], alt=6); area((0, -3, -8), 160 * f, 6, '#ffe9d8').visible_glossy = False
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; n = w.node_tree.nodes; k = w.node_tree.links; bg = n['Background']; bg.inputs[1].default_value = ceu
     # Céu de estúdio: degradê claro em cima, com duas faixas de luz que desenham o reflexo no plástico e no metal.
     tc = n.new('ShaderNodeTexCoord'); sp = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (.05, .06, .1, 1); r.color_ramp.elements[1].color = (.95, .97, 1, 1)
@@ -250,8 +255,8 @@ def motor(amostras=40, borrao=.5, eevee=False):
     s = C.scene; s.render.use_persistent_data = True
     if eevee: s.render.engine = 'BLENDER_EEVEE'; s.eevee.taa_render_samples = amostras; s.eevee.use_raytracing = True
     else:
-        s.render.engine = 'CYCLES'; c = s.cycles; c.samples = amostras; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_use_gpu = True; c.denoising_quality = 'BALANCED'
-        c.max_bounces = 8; c.transmission_bounces = 8; c.transparent_max_bounces = 12; c.film_transparent_glass = True; c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1
+        s.render.engine = 'CYCLES'; c = s.cycles; c.samples = amostras; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_use_gpu = True; c.denoising_quality = 'HIGH'; c.denoising_prefilter = 'FAST'
+        c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 5; c.transparent_max_bounces = 12; c.film_transparent_glass = True; c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1
         p = C.preferences.addons['cycles'].preferences
         for t in ('OPTIX', 'METAL', 'CUDA'):
             try: p.compute_device_type = t; p.get_devices()
@@ -270,9 +275,14 @@ def _borra(a, k):
         for ax in (0, 1):
             c = np.cumsum(np.pad(a, [(k + 1, k) if i == ax else (0, 0) for i in range(3)], mode='edge'), axis=ax); n = a.shape[ax]; a = (np.take(c, np.arange(2 * k + 1, 2 * k + 1 + n), ax) - np.take(c, np.arange(0, n), ax)) / (2 * k + 1)
     return a
+def _alisa(a):
+    """O Blender não tira o chuvisco da transparência: alisa só o miolo do que é translúcido (água, luz, sombra), sem mexer nas bordas."""
+    miolo = ((_borra((a < .02).astype('f'), 3) < .06) & (_borra((a > .995).astype('f'), 3) < .4)).astype('f')
+    if miolo.mean() < .002: return a
+    m = _borra(miolo, 3); return a * (1 - m) + _borra(a, 4) * m
 def acabamento(px, glow=1.0):
     """EXR → (cor pré-multiplicada, transparência), 0..255, com brilho em volta do que é muito claro."""
-    a = np.clip(px[..., 3:4], 0, 1); c = np.maximum(px[..., :3], 0); H, W = a.shape[:2]
+    a = _alisa(np.clip(px[..., 3:4], 0, 1)); c = np.maximum(px[..., :3], 0); H, W = a.shape[:2]
     base = srgb(tom(c / np.maximum(a, 1e-4))) * a
     if glow:
         q = np.minimum(np.maximum(c - 1.9, 0), 12)[:H // 4 * 4, :W // 4 * 4].reshape(H // 4, 4, W // 4, 4, 3).mean((1, 3)); g = _borra(q, 2) * .55 + _borra(q, 7) * .35 + _borra(q, 22) * .22
