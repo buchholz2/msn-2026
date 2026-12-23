@@ -19,7 +19,7 @@ def dobrar(a, h, la, lb, para):
     return a + n * x + (p.normalized() if p.length > 1e-4 else V((0, 1, 0))) * y, h
 def membro(m1, m2, pai, la, lb, r, r2, a, h, para, ponta=None, giro=None):
     """Dois ossos de a(t) até h(t). `ponta` (mão, pé) acompanha o segundo osso, ou gira com giro(t)."""
-    c, b = capsula(m1, (0, 0, 0), (0, 0, -la), r, (r + r2) / 2, pai=pai), capsula(m2, (0, 0, 0), (0, 0, -lb), (r + r2) / 2, r2, pai=pai)
+    c, b = capsula(m1, (0, 0, 0), (0, 0, -la), r, (r + r2) / 2, pai=pai), capsula(m2, (0, 0, 0), (0, 0, -lb), (r + r2) / 2 * .955, r2, pai=pai) # um tiquinho menor: esferas iguais no mesmo lugar deixam manchas na junta
     pa = para if callable(para) else lambda t: para
     j = lambda t: dobrar(a(t), h(t), la, lb, pa(t))
     seguir(c, lambda t: {'pos': V(a(t)), 'rot': mira(j(t)[0] - V(a(t)))}); seguir(b, lambda t: (lambda k: {'pos': k[0], 'rot': mira(k[1] - k[0])})(j(t)))

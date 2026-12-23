@@ -35,11 +35,15 @@ def brilhos(lista, c='#fff2b0', f=7):
     base = chapa(luzente(c, f), pts_estrela(1, .16, 4, .05), .06, .02)
     for p, t0, s in lista: o = copia(base); o.location = p; anima(o, lambda t, t0=t0, s=s: {'esc': s * max(0, math.sin(math.pi * fase(t, t0, t0 + .5))), 'rot': (math.pi / 2, (t - t0) * 1.6, 0)})
     base.hide_render = True
-def raios_luz(c, n=14, r=7, t0=0, dur=4, f=.9, vel=.25, y=3, pos=(0, 0)):
-    """Raios girando atrás do herói."""
+def raios_luz(c, n=14, r=7, t0=0, dur=4, f=.9, vel=.25, y=3, pos=(0, 0), chao=None):
+    """Raios girando atrás do herói. chao: altura do chão, para eles sumirem antes de encostar (e não acabarem numa linha reta)."""
     no = nulo(pos=(pos[0], y, pos[1])); m = bpy.data.materials.new('raio'); m.use_nodes = True; nt = m.node_tree; n_ = nt.nodes; k = nt.links; n_.clear(); o = n_.new('ShaderNodeOutputMaterial'); mx = n_.new('ShaderNodeMixShader'); tr = n_.new('ShaderNodeBsdfTransparent'); e = n_.new('ShaderNodeEmission'); e.inputs[0].default_value = cor(c); e.inputs[1].default_value = f
     tc = n_.new('ShaderNodeTexCoord'); le = n_.new('ShaderNodeVectorMath'); le.operation = 'LENGTH'; mr = n_.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = .6; mr.inputs['From Max'].default_value = r; mr.inputs['To Min'].default_value = .62; mr.inputs['To Max'].default_value = 0
-    k.new(tc.outputs['Object'], le.inputs[0]); k.new(le.outputs['Value'], mr.inputs[0]); k.new(mr.outputs[0], mx.inputs[0]); k.new(tr.outputs[0], mx.inputs[1]); k.new(e.outputs[0], mx.inputs[2]); k.new(mx.outputs[0], o.inputs[0])
+    k.new(tc.outputs['Object'], le.inputs[0]); k.new(le.outputs['Value'], mr.inputs[0]); k.new(mr.outputs[0], mx.inputs[0])
+    if chao is not None:
+        ge = n_.new('ShaderNodeNewGeometry'); sz = n_.new('ShaderNodeSeparateXYZ'); mz = n_.new('ShaderNodeMapRange'); mz.interpolation_type = 'SMOOTHSTEP'; mz.inputs['From Min'].default_value = chao; mz.inputs['From Max'].default_value = chao + 2; vz = n_.new('ShaderNodeMath'); vz.operation = 'MULTIPLY'
+        k.new(ge.outputs['Position'], sz.inputs[0]); k.new(sz.outputs['Z'], mz.inputs[0]); k.new(mz.outputs[0], vz.inputs[0]); k.new(mr.outputs[0], vz.inputs[1]); k.new(vz.outputs[0], mx.inputs[0])
+    k.new(tr.outputs[0], mx.inputs[1]); k.new(e.outputs[0], mx.inputs[2]); k.new(mx.outputs[0], o.inputs[0])
     vs = [(0, 0, 0)]; fs = []
     for i in range(n): a = TAU * i / n; d = TAU / n * .24; q = len(vs); vs += [(r * math.cos(a + x), 0, r * math.sin(a + x)) for x in (-d, d)]; fs.append((0, q, q + 1))
     me = bpy.data.meshes.new('raios'); me.from_pydata(vs, [], fs); x = kit_obj(me, m, no); x.visible_diffuse = x.visible_glossy = x.visible_shadow = False

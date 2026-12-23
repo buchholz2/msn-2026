@@ -244,7 +244,7 @@ def porco():
 @wink
 def reverencia():
     """"Nós não somos dignos!": duas carinhas de joelhos, reverência atrás de reverência."""
-    dur = 4.6; B = .92; estudio(dur, contra=('#ffd98a', '#ff9fd0'), ceu=.5); chao(Z); raios_luz('#ffe08a', 16, 7.5, .1, dur, .7, .2, 4, (0, .2)); pr = mat('#3a1a06', rug=.2, verniz=.8)
+    dur = 4.6; B = .92; estudio(dur, contra=('#ffd98a', '#ff9fd0'), ceu=.5); chao(Z); raios_luz('#ffe08a', 16, 7.5, .1, dur, .7, .2, 4, (0, .2), Z); pr = mat('#3a1a06', rug=.2, verniz=.8)
     def bai(t, j=0): w = t - .55 - .1 * j; return 0 if w < 0 or t > 4.3 else (lambda u: suave(u / .38) if u < .38 else 1 - suave((u - .55) / .45) if u > .55 else 1)((w / B) % 1) if w < 4 * B else 0
     for j, (x, y, e, tz) in enumerate(((-1.75, 0, 1.0, 0), (1.75, 0, 1.0, .12))):
         rt = nulo(); cp = nulo(rt); rr = 1.12; g = bala(*(AMARELO if j == 0 else ('#ff7a2a', '#ffc04a'))); bola(g, rr, pai=cp, seg=80)

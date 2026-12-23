@@ -280,9 +280,16 @@ def _alisa(a):
     miolo = ((_borra((a < .02).astype('f'), 3) < .06) & (_borra((a > .995).astype('f'), 3) < .4)).astype('f')
     if miolo.mean() < .002: return a
     m = _borra(miolo, 3); return a * (1 - m) + _borra(a, 4) * m
-def acabamento(px, glow=1.0):
+COM_CHAO = {'dancarino', 'bexigada', 'casquinha', 'roqueiro', 'et', 'gargalhada', 'porco', 'reverencia'} # cenas que usam chao()
+def _some_sombra(a, c):
+    """A sombra no chão invisível acaba numa linha reta (o fim do chão, a 76% da altura): some aos poucos até lá."""
+    H = a.shape[0]; s = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); y = s((np.arange(H, dtype='f') / H - .775) / .165)[:, None, None]
+    so = (1 - s(c.max(-1, keepdims=True) / np.maximum(a, 1e-3) / .06)) * (1 - s((a - .6) / .25)) # sem cor e translúcido = só sombra
+    return a * (1 - so * (1 - y))
+def acabamento(px, glow=1.0, chao=False):
     """EXR → (cor pré-multiplicada, transparência), 0..255, com brilho em volta do que é muito claro."""
     a = _alisa(np.clip(px[..., 3:4], 0, 1)); c = np.maximum(px[..., :3], 0); H, W = a.shape[:2]
+    if chao: a = _some_sombra(a, c)
     base = srgb(tom(c / np.maximum(a, 1e-4))) * a
     if glow:
         q = np.minimum(np.maximum(c - 1.9, 0), 12)[:H // 4 * 4, :W // 4 * 4].reshape(H // 4, 4, W // 4, 4, 3).mean((1, 3)); g = _borra(q, 2) * .55 + _borra(q, 7) * .35 + _borra(q, 22) * .22
