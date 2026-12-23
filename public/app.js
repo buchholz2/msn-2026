@@ -134,9 +134,19 @@ const WINKS = {
   beijoca: { n: 'Marca de beijo', e: '👄' },
   porco: { n: 'Porco bailarino', e: '🐽' },
   reverencia: { n: 'Não sou digno!', e: '🙇' },
+  pum: { n: 'Pum!', e: '💨' },
+  arroto: { n: 'Buuurp!', e: '😮‍💨' },
+  vomito: { n: 'Vomitei arco-íris', e: '🤮' },
+  meleca: { n: 'Meleca na tela', e: '👃' },
+  coco: { n: 'Cocozão', e: '💩' },
+  chule: { n: 'Chulé mortal', e: '👟' },
+  manivela: { n: 'Manivela', e: '🖕' },
 };
 // Os 15 que vinham no MSN, refeitos do zero em 3D com personagens nossos (na ordem do MSN).
 const CLASSICOS = ['ideia', 'roqueiro', 'et', 'sorriso', 'gargalhada', 'bexigada', 'dancarino', 'casquinha', 'mosca', 'paixao', 'espiada', 'beijoca', 'porco', 'reverencia', 'toc'];
+// A turma nojenta. A manivela (dedo do meio) só circula entre maiores de 18 (o servidor confere).
+const PORCALHOES = ['pum', 'arroto', 'vomito', 'meleca', 'coco', 'chule', 'manivela'];
+const WINKS_ADULTOS = ['manivela'];
 
 // Figurinhas animadas próprias, no estilo "meme com legenda" de hoje em dia.
 // x = enfeite que aparece em volta (xa: sobe, cai, pisca, orbita); c = cor do fundo (senão vem da paleta).
@@ -401,6 +411,35 @@ const Sound = {
     s.start(t0, Math.random() * 1.5);
     s.stop(t0 + dur + 0.05);
   },
+  // Som "molhado" e grave (pum, arroto): um tom que treme rápido, abafado por um filtro.
+  ronco(start, dur, f0, f1, treme = 24, gain = 0.2, abafa = 700) {
+    const c = this.ctx;
+    const t0 = c.currentTime + start;
+    const o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), vol = c.createGain(), va = c.createGain(), f = c.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    l.type = 'triangle';
+    l.frequency.setValueAtTime(treme, t0);
+    l.frequency.linearRampToValueAtTime(treme * 0.55, t0 + dur);
+    lg.gain.value = f0 * 0.28;
+    l.connect(lg).connect(o.frequency);
+    va.gain.value = 0.45;
+    vol.gain.value = 0.55;
+    l.connect(va).connect(vol.gain);
+    f.type = 'lowpass';
+    f.Q.value = 5;
+    f.frequency.setValueAtTime(abafa, t0);
+    f.frequency.exponentialRampToValueAtTime(abafa * 0.5, t0 + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.03);
+    g.gain.setValueAtTime(gain, t0 + dur * 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(vol).connect(f).connect(g).connect(this.saida());
+    o.start(t0); l.start(t0);
+    o.stop(t0 + dur + 0.05); l.stop(t0 + dur + 0.05);
+  },
   // Os winks saem por um canal só deles: dá para calar no meio (Esc) sem mexer nos outros sons.
   calaWink() { if (this.canalWink) { this.canalWink.disconnect(); this.canalWink = null; } },
   wink(key) {
@@ -596,6 +635,56 @@ const SONS_WINK = {
     s.glide(300, 720, 1.9, 0.75, 'triangle', 0.05); s.noise(1.9, 0.7, 0.05, 900, 'bandpass', 1900);
     [1568, 2093, 2637].forEach((f, i) => s.tone(f, 3.08 + i * 0.06, 0.5, 'sine', 0.08));
     s.glide(900, 160, 3.9, 0.4, 'sine', 0.08);
+  },
+  pum(s) {
+    s.ronco(0.6, 0.7, 150, 210, 30, 0.05, 500);
+    s.ronco(1.4, 0.78, 118, 92, 27, 0.3, 900); s.ronco(2.16, 0.12, 150, 130, 30, 0.22, 900); s.ronco(2.32, 0.2, 170, 240, 38, 0.2, 1100);
+    s.noise(1.4, 1.0, 0.07, 420); s.noise(2.5, 0.6, 0.05, 900, 'bandpass', 400);
+    s.ronco(1.72, 1.02, 215, 235, 13, 0.025, 1600);
+    s.glide(1300, 300, 2.8, 0.42, 'sine', 0.07); s.tone(110, 3.24, 0.08, 'sine', 0.16);
+  },
+  arroto(s) {
+    s.noise(0.5, 0.75, 0.08, 500, 'bandpass', 1900); s.glide(180, 330, 0.55, 0.7, 'sine', 0.05);
+    s.ronco(1.45, 1.3, 128, 74, 33, 0.34, 1250); s.ronco(1.47, 1.2, 193, 110, 29, 0.12, 1700); s.noise(1.45, 1.2, 0.06, 700, 'bandpass', 350);
+    s.tone(50, 1.45, 0.6, 'sine', 0.25);
+    s.ronco(3.02, 0.13, 170, 220, 30, 0.1, 900); [880, 1175].forEach((f, i) => s.tone(f, 3.35 + i * 0.09, 0.3, 'triangle', 0.05));
+  },
+  vomito(s) {
+    s.ronco(0.65, 0.35, 88, 120, 9, 0.12, 500); s.ronco(1.12, 0.45, 95, 160, 10, 0.14, 600);
+    s.ronco(1.75, 1.65, 165, 105, 17, 0.12, 1300); s.noise(1.78, 1.7, 0.2, 1500, 'lowpass', 700);
+    for (let i = 0; i < 14; i++) s.glide(500 + Math.random() * 500, 200, 1.95 + i * 0.115, 0.08, 'sine', 0.05);
+    [523, 587, 659, 784, 880, 1046, 1175, 1318, 1568].forEach((f, i) => s.tone(f, 1.85 + i * 0.17, 0.5, 'triangle', 0.045));
+    [1046, 1318, 1568, 2093].forEach((f, i) => s.tone(f, 3.75 + i * 0.08, 0.5, 'sine', 0.06));
+  },
+  meleca(s) {
+    for (let i = 0; i < 5; i++) { s.noise(0.85 + i * 0.15, 0.1, 0.1, 500 + (i % 2) * 400, 'bandpass', 1300); s.glide(260, 420, 0.85 + i * 0.15, 0.09, 'sine', 0.05); }
+    s.glide(220, 980, 1.65, 0.68, 'triangle', 0.07); s.ronco(1.65, 0.68, 140, 330, 22, 0.05, 900);
+    s.glide(1500, 260, 2.35, 0.1, 'square', 0.05); s.tone(180, 2.36, 0.08, 'sine', 0.16);
+    s.noise(3.02, 0.17, 0.12, 700, 'bandpass', 3000);
+    s.noise(3.2, 0.5, 0.36, 1400, 'lowpass', 180); s.glide(320, 70, 3.2, 0.25, 'sine', 0.28);
+    for (let i = 0; i < 9; i++) { const f = 700 - (i % 5) * 45; s.glide(f, f * 0.72, 3.55 + i * 0.13, 0.1, 'square', 0.03); }
+  },
+  coco(s) {
+    s.glide(1700, 380, 0.08, 0.42, 'sine', 0.09);
+    s.noise(0.5, 0.45, 0.36, 900, 'lowpass', 150); s.ronco(0.5, 0.35, 140, 70, 25, 0.22, 700); s.tone(55, 0.5, 0.35, 'sine', 0.32);
+    [0, 0.08, 0.19].forEach((d, i) => s.ronco(1.0 + d * 8, 0.75, 205 + i * 16, 225 + i * 10, 13 + i, 0.018, 1700));
+    [1.5, 2.05].forEach(t => { s.glide(240, 620, t, 0.22, 'sine', 0.1); s.noise(t + 0.45, 0.14, 0.14, 600); s.tone(95, t + 0.45, 0.1, 'sine', 0.18); });
+    [1568, 2093, 3136].forEach((f, i) => s.tone(f, 3.1 + i * 0.05, 0.5, 'sine', 0.06));
+  },
+  chule(s) {
+    [0.78, 1.02, 1.24].forEach(t => s.noise(t, 0.2, 0.13, 1500, 'bandpass', 3400));
+    s.glide(420, 1150, 1.5, 0.3, 'sawtooth', 0.045); s.glide(1100, 380, 1.82, 0.4, 'triangle', 0.06);
+    s.tone(120, 2.06, 0.1, 'sine', 0.2); s.noise(2.06, 0.08, 0.12, 700);
+    s.glide(700, 140, 2.15, 0.38, 'sine', 0.08); s.tone(62, 2.55, 0.35, 'sine', 0.34); s.noise(2.55, 0.25, 0.2, 500);
+    for (let i = 0; i < 9; i++) s.glide(2100 + (i % 3) * 260, 2700 + (i % 2) * 200, 2.85 + i * 0.2, 0.09, 'sine', 0.035);
+  },
+  manivela(s) {
+    // Caixinha de música, a catraca da manivela, um suspense… e pula.
+    [523, 523, 587, 587, 659, 784, 659, 523].forEach((f, i) => { const t = 0.5 + i * 0.22; s.tone(f * 2, t, 0.4, 'triangle', 0.08); s.tone(f * 4, t, 0.18, 'sine', 0.025); });
+    for (let i = 0; i < 24; i++) s.noise(0.5 + i * 0.075, 0.018, 0.06, 3200, 'highpass');
+    s.tone(1175, 2.36, 0.2, 'triangle', 0.04);
+    s.glide(160, 900, 2.6, 0.16, 'sine', 0.16); for (let i = 0; i < 5; i++) s.glide(520 - i * 60, 260, 2.76 + i * 0.11, 0.1, 'triangle', 0.08 - i * 0.014);
+    [523, 659, 784, 1046].forEach(f => s.tone(f, 2.66, 0.9, 'sawtooth', 0.022)); s.noise(2.64, 0.6, 0.1, 6000, 'highpass');
   },
   gargalhada(s) {
     for (let i = 0; i < 21; i++) { const f = 620 - (i % 7) * 28 + Math.floor(i / 7) * 40; s.glide(f, f * 0.74, 0.25 + i * 0.192, 0.13, 'square', 0.035); s.glide(f * 1.5, f * 1.1, 0.25 + i * 0.192, 0.1, 'triangle', 0.03); }
@@ -2822,7 +2911,7 @@ function emoPicker(cv, anchor) {
 function winkPicker(cv, anchor) {
   openPicker(anchor, `
     <div class="picker-h"><b>Winks</b><span class="wk-dica">aparecem na tela toda; pode mandar vários!</span></div>
-    <div class="picker-tabs"><button data-tab="c">Clássicos</button><button data-tab="b">MSN 2026</button><button data-tab="m">Meus winks</button></div>
+    <div class="picker-tabs"><button data-tab="c">Clássicos</button><button data-tab="b">MSN 2026</button><button data-tab="p">Porcalhões</button><button data-tab="m">Meus winks</button></div>
     <div class="picker-body"><div class="wink-grid" id="wkGrid"></div></div>
     <div class="picker-foot"><span>Suba um GIF ou vídeo seu e ele vira wink!</span><button class="link" data-act2="novo">${icone('plus')} Adicionar</button></div>`, p => {
     const grid = $('#wkGrid', p);
@@ -2831,12 +2920,12 @@ function winkPicker(cv, anchor) {
       tab = t;
       LS.set('abaWinks', t);
       $$('.picker-tabs button', p).forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-      if (t !== 'm') grid.innerHTML = (t === 'c' ? CLASSICOS : Object.keys(WINKS).filter(k => !CLASSICOS.includes(k))).map(k => [k, WINKS[k]]).map(([k, w]) => `<button data-w="${k}"><span class="wk-ic"><img src="${arqWink(k, 'webp')}" alt="${w.e}" loading="lazy"></span>${esc(w.n)}</button>`).join('');
+      if (t !== 'm') grid.innerHTML = (t === 'c' ? CLASSICOS : t === 'p' ? PORCALHOES.filter(k => !me.minor || !WINKS_ADULTOS.includes(k)) : Object.keys(WINKS).filter(k => !CLASSICOS.includes(k) && !PORCALHOES.includes(k))).map(k => [k, WINKS[k]]).map(([k, w]) => `<button data-w="${k}"><span class="wk-ic"><img src="${arqWink(k, 'webp')}" alt="${w.e}" loading="lazy"></span>${esc(w.n)}</button>`).join('');
       else grid.innerHTML = `<button class="stk-new" data-act2="novo"><span>${icone('plus')}</span>Adicionar</button>` +
         (me.winks || []).map(w => `<button data-w="u-${esc(w.id)}" title="${esc(w.n)}" class="wk-meu">${miniWink(w)}<b>${esc(w.n)}</b><span class="stk-del" data-wdel="${esc(w.id)}" title="Tirar dos meus winks">✕</span></button>`).join('');
     };
-    show(['b', 'm'].includes(tab) ? tab : 'c');
-    grid.addEventListener('error', e => { if (e.target.matches?.('.wk-ic img')) e.target.closest('button').remove(); }, true); // este servidor (ainda) não tem o wink
+    show(['b', 'p', 'm'].includes(tab) ? tab : 'c');
+    grid.addEventListener('error', e => { if (e.target.matches?.('.wk-ic img')) { e.target.closest('button').remove(); if (!grid.children.length) grid.innerHTML = '<p class="wk-dica">Estes winks estão chegando. Volte daqui a pouco!</p>'; } }, true); // este servidor (ainda) não tem o wink
     grid.addEventListener('pointerover', e => { const w = e.target.closest('[data-w]')?.dataset.w; if (WINKS[w]) baixaWink(w).catch(() => {}); }); // já vai baixando o que está debaixo do mouse
     p.addEventListener('click', e => {
       const t = e.target.closest('[data-tab]');

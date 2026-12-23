@@ -280,7 +280,7 @@ def _alisa(a):
     miolo = ((_borra((a < .02).astype('f'), 3) < .06) & (_borra((a > .995).astype('f'), 3) < .4)).astype('f')
     if miolo.mean() < .002: return a
     m = _borra(miolo, 3); return a * (1 - m) + _borra(a, 4) * m
-COM_CHAO = {'dancarino', 'bexigada', 'casquinha', 'roqueiro', 'et', 'gargalhada', 'porco', 'reverencia'} # cenas que usam chao()
+COM_CHAO = {'dancarino', 'bexigada', 'casquinha', 'roqueiro', 'et', 'gargalhada', 'porco', 'reverencia', 'pum', 'vomito', 'coco', 'chule'} # cenas que usam chao()
 def _some_sombra(a, c):
     """A sombra no chão invisível acaba numa linha reta (o fim do chão, a 76% da altura): some aos poucos até lá."""
     H = a.shape[0]; s = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); y = s((np.arange(H, dtype='f') / H - .775) / .165)[:, None, None]

@@ -59,7 +59,7 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
 - **Status**: Disponível, Ocupado, Ausente, Volto já e Aparecer offline.
 - **Mensagem pessoal** e **"Ouvindo agora"**, que pode ser automático: mostra o que está tocando no Windows.
 - **Chamar atenção**, que **sacode o monitor inteiro** (dá para desligar).
-- **Winks 3D na tela inteira**: mais de 30 animações próprias, feitas no Blender: gol, bolo, fogos, OVNI, unicórnio, chuva de dinheiro…
+- **Winks 3D na tela inteira**: 50 animações próprias, feitas no Blender: gol, bolo, fogos, OVNI, unicórnio, os clássicos refeitos e até os porcalhões (pum, arroto, meleca…)
 - **Vários winks em seguida**: mande um atrás do outro; eles entram na fila e tocam em sequência (Esc pula).
 - **Winks seus**: suba um GIF ou vídeo e ele vira wink. Quem recebe pode guardar e reenviar, como no MSN antigo.
 - **Nick colorido** estilo Messenger Plus: `[c=azul]Nome[/c=rosa]`, arco-íris, negrito…

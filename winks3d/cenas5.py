@@ -45,10 +45,10 @@ def bexigada():
         if t < solta: g = mao(t); return {'pos': g + V((0, -.12, .55 + joga(t))), 'rot': (0, .3 * math.sin(t * 9), 0), 'esc': [.62 * pop(t, .1, .35) * x for x in gel(-.1 * math.sin(t * TAU / .42) if t < 1.1 else 0)]}
         k = fase(t, solta, hit); g = mao(solta) + V((0, -.12, .55)); return {'pos': g.lerp(V((0, -8.2, .05)), k) + V((0, 0, .5 * math.sin(math.pi * k))), 'rot': (t * 9, 0, t * 5), 'esc': (.62, .62, .62) if t < hit else 0}
     anima(bx, voa); splash(hit, dur, 0.0); camera_treme(lambda t: .45 * math.exp(-8 * (t - hit)) if t > hit else 0)
-def splash(hit, dur, x0=0, y=-6.4):
+def splash(hit, dur, x0=0, y=-6.4, m=None):
     """Água espatifada no vidro da tela: mancha com braços, gotas que escorrem e respingos."""
     C.scene.cycles.use_adaptive_sampling = False
-    R = random.Random(12); ag = agua(); no = nulo(pos=(x0, y, 0)); pecas = [((R.gauss(0, .3), 0, R.gauss(0, .2)), R.uniform(.35, .55), (1, .5, 1)) for _ in range(9)]
+    R = random.Random(12); ag = m or agua(); no = nulo(pos=(x0, y, 0)); pecas = [((R.gauss(0, .3), 0, R.gauss(0, .2)), R.uniform(.35, .55), (1, .5, 1)) for _ in range(9)]
     for i in range(17):
         a = TAU * i / 17 + R.uniform(-.12, .12); l = R.uniform(.85, 1.75); pecas += [((u * math.cos(a) * 1.25, 0, u * math.sin(a) * .85), mix(.2, .075, u / l), (1, .7, 1)) for u in np.linspace(.3, l, 30)] + [((l * math.cos(a) * 1.27, 0, l * math.sin(a) * .87), R.uniform(.1, .17), (1, .8, 1))]
     m = massa(ag, pecas, pai=no, voxel=.02, alisa=9); anima(m, lambda t: {'pos': (0, 0, -.9 * fase(t, hit + .35, hit + 1.5) ** 2), 'esc': (lambda s, k: (s * (1 - .25 * k), 1, s * (1 + .15 * k)))(max(0, passa(fase(t, hit, hit + .2), 1.3)) * (1 - entra(fase(t, hit + .75, hit + 1.45), 2)), fase(t, hit + .3, hit + 1.4)) if t > hit else 0})

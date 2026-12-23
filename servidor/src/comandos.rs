@@ -7,7 +7,10 @@ use crate::js::*;
 use serde_json::{json, Value};
 
 const WINKS: &[&str] = &["toc", "balao", "flechada", "rock", "danca", "bu", "fogos", "unicornio", "dinheiro", "foguete", "gol", "coroa", "beijo", "coracoes", "risada", "chuva", "festa", "sapo", "fogo", "tchau", "flores", "estrelas", "raio", "bolo", "ideia", "ovni", "sorvete", "porquinho", "careta", "balada", "mosca",
-    "roqueiro", "et", "sorriso", "gargalhada", "bexigada", "dancarino", "casquinha", "paixao", "espiada", "beijoca", "porco", "reverencia"];
+    "roqueiro", "et", "sorriso", "gargalhada", "bexigada", "dancarino", "casquinha", "paixao", "espiada", "beijoca", "porco", "reverencia",
+    "pum", "arroto", "vomito", "meleca", "coco", "chule", "manivela"];
+/// Winks que só circulam entre maiores de 18 anos.
+const WINKS_ADULTOS: &[&str] = &["manivela"];
 /// Som de assinatura: o que os amigos ouvem quando a pessoa entra (sintetizado no app).
 const SONS: &[&str] = &["arpejo", "sininho", "moedinha", "fanfarra", "gotas", "xilofone", "robo", "laser", "batucada", "harpa"];
 const MAX_P2P: f64 = 4.0 * 1024.0 * 1024.0 * 1024.0;
@@ -359,6 +362,9 @@ impl Estado {
         // Wink próprio ("u-<arquivo>"): um GIF/vídeo que alguém subiu como wink.
         let prop = k.strip_prefix("u-").and_then(|f| self.db.files.get(f).filter(|x| x.kind == "wink").map(|x| (f.to_string(), cortar(&x.name, 40))));
         if prop.is_none() && !WINKS.contains(&k.as_str()) { return; }
+        if WINKS_ADULTOS.contains(&k.as_str()) && self.membros(&id).unwrap_or_default().iter().any(|m| self.u(m).is_none_or(Self::menor)) {
+            return self.erro(ws, "Esse wink é só para conversas entre maiores de 18 anos.");
+        }
         // Dá para mandar vários em seguida (na tela eles tocam um atrás do outro), mas sem soterrar ninguém: 10 a cada 20 s.
         if self.lim.wink.atingido(&format!("{eu} {id}"), 10, 20_000) { return self.erro(ws, "Calma! Espere um pouquinho para mandar mais winks."); }
         self.entregar(&id, eu, match prop { Some((f, n)) => json!({ "type": "wink", "wink": k, "fileId": f, "wn": n }), None => json!({ "type": "wink", "wink": k }) });

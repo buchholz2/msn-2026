@@ -158,11 +158,13 @@ async function client(email, name, birth) {
   ok(wf.status === 200 && wf.headers.get('content-type') === 'image/gif', 'quem recebe consegue baixar o wink próprio');
   kid.send({ t: 'winkAdd', fileId: wid }); await sleep(150);
   ok(kid.last('me').me.winks?.some(w => w.id === wid), 'quem recebe pode guardar o wink nos seus (como no MSN)');
+  ana.send({ t: 'wink', conv: dmAK, wink: 'manivela' }); await sleep(150);
+  ok(kid.last('msg').m.wink !== 'manivela' && /maiores de 18/.test(ana.last('err')?.text), 'wink mal-educado não vai para conversa com menor de idade');
   const antesLimite = kid.all('msg').filter(x => x.m.type === 'wink').length;
   ana.send({ t: 'wink', conv: dmAK, wink: 'u-AAAAAAAAAAAAAAAAAAAAAA' });
-  for (const w of ['roqueiro', 'et', 'porco', 'reverencia', 'beijoca']) ana.send({ t: 'wink', conv: dmAK, wink: w });
+  for (const w of ['roqueiro', 'pum', 'porco', 'vomito', 'beijoca']) ana.send({ t: 'wink', conv: dmAK, wink: w });
   await sleep(150);
-  ok(kid.all('msg').filter(x => x.m.type === 'wink').slice(antesLimite).map(x => x.m.wink).join() === 'roqueiro,et,porco,reverencia,beijoca', 'winks: dá para mandar vários em seguida, na ordem (arquivo inexistente é ignorado)');
+  ok(kid.all('msg').filter(x => x.m.type === 'wink').slice(antesLimite).map(x => x.m.wink).join() === 'roqueiro,pum,porco,vomito,beijoca', 'winks: dá para mandar vários em seguida, na ordem (arquivo inexistente é ignorado)');
   for (let i = 0; i < 6; i++) ana.send({ t: 'wink', conv: dmAK, wink: 'fogos' });
   await sleep(150);
   ok(kid.all('msg').filter(x => x.m.type === 'wink').length === winksAntes + 10 && /Calma/.test(ana.last('err')?.text), 'winks: o limite (10 em 20 s) segura a enxurrada e avisa quem mandou');

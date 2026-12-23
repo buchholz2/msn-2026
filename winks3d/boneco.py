@@ -43,7 +43,7 @@ def bocona(pai, pos, larg=.5, alt=.4, dentes=True, rot=(0, 0, 0)):
 class Boneco:
     """Medidas: pé no z=0, quadril em .82, pescoço em 1.7, cabeça até uns 3.1."""
     def __init__(s, pele=('#e98f62', '#ffc79c'), camisa=('#ff7a1f', '#ffb23f'), calca=('#2f56c8', '#4f7cf0'), tenis='#ffffff', manga=True, iris='#4a8a3f', sola='#ffffff', olho_r=.235):
-        s.r = nulo(); s.q = nulo(s.r); s.c = nulo(s.q, (0, 0, .86)); s.pl = bala(*pele); s.ca = massinha(*camisa); s.cl = massinha(*calca); s.pele, s.manga = pele, manga
+        s.r = nulo(); s.q = nulo(s.r); s.c = nulo(s.q, (0, 0, .86)); s.pl = bala(*pele); s.ca = massinha(*camisa); s.cl = massinha(*calca); s.pele, s.manga = pele, manga; s.braco = .4
         massa(s.ca, [((0, 0, .02 + .1 * k), mix(.43, .33, k / 7), (1.02, .82, 1)) for k in range(8)], pai=s.q, voxel=.035); massa(s.cl, [((0, 0, -.1), .42, (1.04, .86, .68)), ((-.2, 0, -.2), .24), ((.2, 0, -.2), .24)], pai=s.q, voxel=.035)
         massa(s.pl, [((0, 0, .78), .84, (1.03, .93, .96)), ((0, -.05, .5), .66, (1.1, .95, .8)), ((-.88, .02, .62), .17, (.7, .6, 1)), ((.88, .02, .62), .17, (.7, .6, 1)), ((0, 0, -.02), .2)], pai=s.c, voxel=.04, alisa=8)
         bola(bala(pele[0], pele[1]), .115, (0, -.86, .58), esc=(1.1, .9, .9), pai=s.c); s.olhos = [olhao(s.c, (k * .33, -.7, .8), olho_r, iris, s.pl, (0, 0, k * .22)) for k in (-1, 1)]; [bochecha(s.c, (k * .58, -.63, .46), .16, '#ff6a6a', (0, 0, k * .55)) for k in (-1, 1)]
@@ -64,6 +64,6 @@ class Boneco:
         anima(s.r, lambda t: {k: d(t)[k] for k in ('pos', 'rot', 'esc')}); anima(s.q, lambda t: {'pos': d(t)['q'], 'rot': d(t)['qr']}); anima(s.c, lambda t: {'pos': (0, 0, .86), 'rot': d(t)['cr']})
         for i, (k, mm, pp) in enumerate(((-1, 'me', 'pe'), (1, 'md', 'pd'))):
             gm, gp = 'g' + mm, 'g' + pp
-            membro(s.ca, s.ca if s.manga else s.pl, s.q, .4, .4, .135, .115, lambda t, k=k: V((k * .34, 0, .6)), lambda t, mm=mm: d(t)[mm], lambda t, k=k, mm=mm: d(t).get('c' + mm, (k * .7, .5, -.5)), s.maos[i], (lambda t, gm=gm: d(t)[gm]) if gm in d(0) else None)
+            membro(s.ca, s.ca if s.manga else s.pl, s.q, s.braco, s.braco, .135, .115, lambda t, k=k: V((k * .34, 0, .6)), lambda t, mm=mm: d(t)[mm], lambda t, k=k, mm=mm: d(t).get('c' + mm, (k * .7, .5, -.5)), s.maos[i], (lambda t, gm=gm: d(t)[gm]) if gm in d(0) else None)
             membro(s.cl, s.cl, s.r, .4, .4, .175, .14, lambda t, k=k: V(d(t)['q']) + Euler(d(t)['qr']).to_matrix() @ V((k * .2, 0, -.18)), lambda t, pp=pp: d(t)[pp], joelho, s.pes[i], lambda t, gp=gp: d(t).get(gp, (0, 0, 0)))
         return s
