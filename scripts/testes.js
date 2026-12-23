@@ -28,7 +28,7 @@ const fakeGoogle = http.createServer((q, s) => {
 fs.writeFileSync(ENV_FILE, ['ADMIN_EMAILS=adm@t.com', 'CONTATO_PRIVACIDADE=privacidade@exemplo.com', ''].join('\n'));
 // Testa o servidor já compilado (npm run build:servidor); MSN_SERVIDOR=<executável> testa outro.
 const EXE = process.platform === 'win32' ? '.exe' : '';
-const servidor = process.env.MSN_SERVIDOR || ['release', 'rapido'].map(d => path.join(__dirname, '..', 'target', d, 'msn-servidor' + EXE)).find(f => fs.existsSync(f));
+const servidor = process.env.MSN_SERVIDOR || ['release', 'rapido'].map(d => path.join(__dirname, '..', 'target', d, 'msn-servidor' + EXE)).filter(f => fs.existsSync(f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];   // o compilado mais recente
 if (!servidor) { console.error('Compile o servidor primeiro: npm run build:servidor'); process.exit(1); }
 const srv = spawn(servidor, ['--no-open'], {
   cwd: path.join(__dirname, '..'),
