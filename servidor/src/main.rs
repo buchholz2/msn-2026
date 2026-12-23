@@ -175,8 +175,18 @@ async fn pediram_para_sair() {
     let _ = tokio::signal::ctrl_c().await;
 }
 
+/// O macOS guarda blocos grandes já liberados (~60 MB à toa) a não ser que o programa nasça com isto desligado.
+fn main() {
+    #[cfg(target_os = "macos")]
+    if std::env::var_os("MallocLargeCache").is_none() {
+        use std::os::unix::process::CommandExt;
+        if let Ok(eu) = std::env::current_exe() { let _ = std::process::Command::new(eu).args(std::env::args_os().skip(1)).env("MallocLargeCache", "0").exec(); }
+    }
+    servir_tudo();
+}
+
 #[tokio::main]
-async fn main() {
+async fn servir_tudo() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let tem = |a: &str| args.iter().any(|x| x == a);
     if tem("--versao") { return println!("{}", env!("CARGO_PKG_VERSION")); }
@@ -206,7 +216,11 @@ async fn main() {
     let a = app.clone();
     tokio::spawn(async move { loop { sujo.notified().await; tokio::time::sleep(Duration::from_millis(400)).await; let a = a.clone(); let _ = tokio::task::spawn_blocking(move || a.gravar(false)).await; } });
     let a = app.clone();
-    std::thread::spawn(move || a.site.aquecer(&a.cfg));
+    std::thread::spawn(move || {
+        a.site.aquecer(&a.cfg);
+        // O macOS e o Linux seguram a memória que o programa já liberou (comprimir o site usa ~60 MB): devolve.
+        loop { std::thread::sleep(Duration::from_secs(10)); devolver_memoria(); std::thread::sleep(Duration::from_secs(290)); }
+    });
 
     a_cada(&app, 6 * HORA, 6 * HORA, |e| { e.retencao(); e.limpar_minas(); });
     a_cada(&app, 60_000, 60_000, Estado::contar_uso);
@@ -236,6 +250,19 @@ async fn main() {
     if abrir { abrir_janela(&local); }
     pediram_para_sair().await;
     app.gravar(true);
+}
+
+fn devolver_memoria() {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        extern "C" { fn malloc_zone_pressure_relief(zona: *mut std::ffi::c_void, meta: usize) -> usize; }
+        malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+    }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    unsafe {
+        extern "C" { fn malloc_trim(sobra: usize) -> i32; }
+        malloc_trim(0);
+    }
 }
 
 fn apresentar(cfg: &Config, local: &str, https: bool) {
