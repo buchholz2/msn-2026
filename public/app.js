@@ -3543,6 +3543,8 @@ async function playWink3D(key, proximo) {
   $('#winkLayer').append(caixa);
   let tela;
   let acabou = false;
+  let desistiu = false;
+  const v = document.createElement('video');
   const fim = () => {
     if (acabou) return;
     acabou = true;
@@ -3556,6 +3558,8 @@ async function playWink3D(key, proximo) {
   // Sem vídeo ou sem placa de vídeo: aparece a miniatura 3D parada (ou o emoji), com o som.
   const parado = () => {
     if (comecou || acabou) return;
+    desistiu = true; // o vídeo que chegar atrasado não pode aparecer por cima da miniatura
+    v.pause();
     caixa.querySelector('canvas')?.remove();
     tela?.fecha();
     tela = null;
@@ -3567,14 +3571,13 @@ async function playWink3D(key, proximo) {
     comeca();
     setTimeout(fim, 2600);
   };
-  const v = document.createElement('video');
   v.muted = v.playsInline = true;
   v.preload = 'auto';
   try {
     // Internet lenta: não deixa a pessoa esperando; aparece a miniatura (e o vídeo fica pronto para a próxima).
     v.src = await Promise.race([baixaWink(key), new Promise((_, erro) => setTimeout(() => erro(new Error('demorou')), 6500))]);
     const quadro = () => {
-      if (acabou) return;
+      if (acabou || desistiu) return;
       if (!tela) { tela = telaWink(caixa, v.videoWidth, v.videoHeight / 2); if (!tela) return parado(); }
       tela.desenha(v);
       comeca();
