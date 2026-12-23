@@ -3437,7 +3437,7 @@ window.chrome?.webview?.addEventListener('message', e => {
 // Cada wink é uma cena 3D feita no Blender (winks3d/), num vídeo de duas metades: em cima a cor, embaixo a
 // transparência. Aqui a placa de vídeo junta as duas num <canvas> transparente por cima de tudo.
 // Os vídeos ficam guardados no navegador por 1 ano: ao trocar um wink, aumente o número dele aqui (só ele é baixado de novo).
-const WINKS_V = 2, WINKS_REFEITOS = { gol: 3, toc: 3, ideia: 3, mosca: 3, balao: 3, danca: 3, bu: 3, fogos: 3, unicornio: 3, dinheiro: 3, foguete: 3, coroa: 3, flechada: 3, rock: 3, ovni: 3, sorvete: 3, porquinho: 3, balada: 3, beijo: 3, careta: 3, coracoes: 3, risada: 3, chuva: 3, festa: 3, sapo: 3, fogo: 3, bolo: 3 };
+const WINKS_V = 2, WINKS_REFEITOS = { gol: 3, toc: 3, ideia: 3, mosca: 3, balao: 3, danca: 3, bu: 3, fogos: 3, unicornio: 3, dinheiro: 3, foguete: 3, coroa: 3, flechada: 3, rock: 3, ovni: 3, sorvete: 3, porquinho: 3, balada: 3, beijo: 3, careta: 3, coracoes: 3, risada: 3, chuva: 3, festa: 3, sapo: 3, fogo: 3, bolo: 3, tchau: 3, flores: 3, estrelas: 3, raio: 3 };
 const arqWink = (key, ext) => `winks/${key}.${ext}?v=${WINKS_REFEITOS[key] || WINKS_V}`;
 const videosWink = new Map();
 function baixaArq(key, ext) {
