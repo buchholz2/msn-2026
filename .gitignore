@@ -4,8 +4,6 @@ data/
 build/
 dist/
 logs/
-desktop/bin/
-desktop/obj/
 servidor-mac/Caddyfile
 data-teste/
 # Configuração local e documentos internos (dados pessoais do operador)
@@ -15,7 +13,10 @@ capturas/
 backups/
 *.log
 *.antigo
-# Gerado a cada build com o endereço do servidor de quem compilou
-desktop/Build.cs
 downloads/
 *.pem
+/target/
+
+# Renderização dos winks 3D
+/winks3d/saida/
+__pycache__/

@@ -59,7 +59,7 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
 - **Status**: Disponível, Ocupado, Ausente, Volto já e Aparecer offline.
 - **Mensagem pessoal** e **"Ouvindo agora"**, que pode ser automático: mostra o que está tocando no Windows.
 - **Chamar atenção**, que **sacode o monitor inteiro** (dá para desligar).
-- **Winks na tela inteira**: mais de 30 animações próprias.
+- **Winks 3D na tela inteira**: mais de 30 animações próprias, feitas no Blender: gol, bolo, fogos, OVNI, unicórnio, chuva de dinheiro…
 - **Winks seus**: suba um GIF ou vídeo e ele vira wink. Quem recebe pode guardar e reenviar, como no MSN antigo.
 - **Nick colorido** estilo Messenger Plus: `[c=azul]Nome[/c=rosa]`, arco-íris, negrito…
 - Emoticons por código (`:)` `(L)` `(H)`), "fulano acabou de entrar", "está digitando…", som de quando alguém entra, fontes, cenas e grupos de contatos.
@@ -67,7 +67,7 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
 - **Clipe de voz** (até 15 s, segurando F2) e **desenho à mão**.
 
 ### De 2026
-- **Chamadas de voz e vídeo**, a dois ou **em grupo (até 12 pessoas)**, com **compartilhamento de tela**.
+- **Chamadas de voz e vídeo**, a dois ou **em grupo (até 12 pessoas)**, com **compartilhamento de tela** até 4K e 60 quadros por segundo. O app escolhe sozinho o melhor jeito de enviar: AV1 para textos e programas (nítido, gasta pouquíssima internet) e H.264 na placa de vídeo para jogos (fluido, sem pesar no processador).
 - **Grupos sem precisar de servidor**: é só clicar em *Convidar* numa conversa, como o grupo de DM do Discord.
 - **Servidores com canais** de texto e de voz, e convites.
 - **Arquivos direto entre as pessoas (P2P)**: não passam pelo servidor.
@@ -89,33 +89,33 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
         │                                            │     criptografado, não passa pelo servidor
         └──────────────┐            ┌────────────────┘
                        ▼            ▼
-                    Servidor (Node.js)
+                    Servidor (Rust)
      contas, contatos, mensagens de texto, imagens, servidores/canais
      e a "sinalização" que ajuda os dois lados a se acharem
 ```
 
 | Parte | O que é | Pasta |
 |---|---|---|
-| **Servidor** | Node.js puro + WebSocket. Contas, mensagens, sinalização P2P, STUN próprio, LGPD e moderação | `server.js`, `lib/` |
+| **Servidor** | Rust (tokio + axum) + WebSocket, um executável só. Contas, mensagens, sinalização P2P, STUN próprio, LGPD e moderação | `servidor/` |
 | **App web** | HTML + JavaScript puro, sem framework. É a mesma interface no navegador, no celular e dentro do `.exe` | `public/` |
-| **App de Windows** | C# (.NET Framework 4.8) + WebView2. Janelas nativas, bandeja, efeitos na tela inteira e atualização automática | `desktop/` |
+| **App de Windows** | Rust (API do Windows) + WebView2, menos de 1 MB. Janelas nativas, bandeja, efeitos na tela inteira e atualização automática | `aplicativo/` |
 | **App de Mac** | Swift (AppKit) + WKWebView. Janelas nativas, Dock, menu na barra de cima, notificações e winks na tela inteira | `mac/` |
+| **Winks 3D** | Cenas feitas por código no Blender (Python), prontas em vídeo com transparência | `winks3d/`, `winks/` |
 
 ---
 
 ## 🛠️ Rodar o seu próprio servidor
 
-Você precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
+Você precisa do [Rust](https://rustup.rs) (só para compilar; o servidor pronto é um executável único, sem dependências).
 
-```bash
-npm install
-```
 ```bash
 cp .env.example .env
 ```
 ```bash
-npm start
+cargo run --release -- --no-open
 ```
+
+O executável fica em `target/release/msn-servidor`. Ele leva o site embutido: para levar para outro computador, copie o executável e, ao lado, a pasta `winks/` (os vídeos dos winks 3D).
 
 O servidor sobe em `http://localhost:3000`. Abra no navegador e já dá para usar. Para chamadas de voz e vídeo fora do `localhost`, o navegador exige **HTTPS**: o servidor gera um certificado próprio (`HTTPS_PORT`), ou você coloca um proxy com HTTPS na frente (Caddy, Cloudflare Tunnel, Tailscale Funnel…).
 
@@ -123,7 +123,7 @@ Antes de abrir para outras pessoas, preencha no `.env` **quem responde pelos dad
 
 ### Gerar o `.exe` apontando para o seu servidor
 
-Precisa do [.NET SDK](https://dotnet.microsoft.com/download) 8 ou mais novo (só para compilar; quem usa não precisa de nada).
+Precisa do [Rust](https://rustup.rs) e do [Node.js](https://nodejs.org) 20 ou mais novo (só para compilar; quem usa não precisa de nada).
 
 ```bash
 npm run build:app -- --servidor=https://seu-servidor.exemplo.com
@@ -157,6 +157,12 @@ O servidor entrega a cada pessoa uma credencial que vale 24 h. Entre contatos as
 
 ### Testes
 
+```bash
+npm install
+```
+```bash
+npm run build:servidor
+```
 ```bash
 npm test
 ```
@@ -206,12 +212,12 @@ Achou uma falha de segurança? **Não teste no servidor de testes e não abra is
 ## 📁 Estrutura
 
 ```
-server.js           servidor: HTTP, WebSocket, conversas, servidores, chamadas, jogos
-lib/governanca.js   LGPD, ECA Digital, supervisão familiar, denúncias e moderação
-lib/stun.js         STUN próprio (ajuda o P2P a achar o caminho)
+servidor/           servidor (Rust): HTTP, WebSocket, conversas, servidores, chamadas, jogos, STUN, LGPD e moderação
 public/             o app (index.html, app.js, style.css) e as páginas públicas
-desktop/            app de Windows (C#, WebView2): janelas, bandeja, efeitos na tela inteira
+aplicativo/         app de Windows (Rust, WebView2): janelas, bandeja, efeitos na tela inteira
 mac/                app de Mac (Swift, WKWebView): janelas, Dock, menu na barra de cima, winks
+winks/              os winks prontos (vídeo com transparência e miniatura)
+winks3d/            as cenas dos winks no Blender e o que transforma em vídeo
 servidor-mac/       instalação do servidor num Mac (launchd + Caddy)
 scripts/            build do .exe, ícones, logo e testes
 docs/               pesquisa sobre o MSN original e imagens do README

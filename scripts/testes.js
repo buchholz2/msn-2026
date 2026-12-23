@@ -26,7 +26,12 @@ const fakeGoogle = http.createServer((q, s) => {
   });
 }).listen(FAKE_G);
 fs.writeFileSync(ENV_FILE, ['ADMIN_EMAILS=adm@t.com', 'CONTATO_PRIVACIDADE=privacidade@exemplo.com', ''].join('\n'));
-const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+// Testa o servidor já compilado (npm run build:servidor); MSN_SERVIDOR=<executável> testa outro.
+const EXE = process.platform === 'win32' ? '.exe' : '';
+const servidor = process.env.MSN_SERVIDOR || ['release', 'rapido'].map(d => path.join(__dirname, '..', 'target', d, 'msn-servidor' + EXE)).find(f => fs.existsSync(f));
+if (!servidor) { console.error('Compile o servidor primeiro: npm run build:servidor'); process.exit(1); }
+const srv = spawn(servidor, ['--no-open'], {
+  cwd: path.join(__dirname, '..'),
   // O contato e os moderadores vêm de um .env de teste (garante que o servidor lê o .env antes de configurar a LGPD).
   env: { ...process.env, PORT: String(PORT), HTTPS_PORT: '0', STUN_PORT: String(PORT + 100), MSN_DATA: DATA, MSN_ENV_FILE: ENV_FILE, MSN_DOWNLOADS: path.join(DATA, 'downloads'), GIPHY_API_KEY: '', CADASTROS_POR_IP_HORA: '1000', TENTATIVAS_POR_MINUTO: '1000', TURN_SECRET: 'segredo-de-teste', TURN_URL: 'turns:turn.exemplo.test:8443?transport=tcp', CONTATO_PRIVACIDADE: '', ADMIN_EMAILS: '',
     GOOGLE_CLIENT_ID: 'teste-id', GOOGLE_CLIENT_SECRET: 'segredo', URL_PUBLICA: B, GOOGLE_TOKEN_URL: `http://localhost:${FAKE_G}/token` },
@@ -318,7 +323,7 @@ async function client(email, name, birth) {
   await sleep(150);
   const probe = await fetch(B + '/api/info').then(r => r.json());
   ok(probe.blocked === undefined && probe.group === undefined && !probe.categorias?.blocked, 'mensagens com __proto__ são ignoradas e o servidor segue saudável');
-  ok((await fetch(B + '/%2e%2e/server.js')).status !== 200 && (await fetch(B + '/..%2fpackage.json')).status !== 200, 'arquivos fora de public/ bloqueados');
+  ok((await fetch(B + '/%2e%2e/package.json')).status !== 200 && (await fetch(B + '/..%2fpackage.json')).status !== 200, 'arquivos fora de public/ bloqueados');
   ok((await fetch(B + '/files/__proto__?k=x')).status === 404, 'rota de arquivos resiste a __proto__');
 
   // Entrar com o Google
@@ -466,6 +471,10 @@ async function client(email, name, birth) {
   ok(appPuro.h['cache-control'] === 'no-cache' && !appPuro.h['content-encoding'] && (await cru('/app.js?v=errada')).h['cache-control'] === 'no-cache', 'site: sem a versão certa no endereço, nada de guardar para sempre');
   const de304 = await cru('/app.js', { 'If-None-Match': appPuro.h.etag });
   ok(de304.s === 304 && de304.b.length === 0, 'site: arquivo que não mudou responde 304 (não baixa de novo)');
+  // Winks 3D: vídeo em pedaços (Range), guardado no computador, e só nomes de wink são aceitos.
+  const wk = await cru('/winks/coroa.mp4?v=1'), pedaco = await cru('/winks/coroa.mp4?v=1', { Range: 'bytes=0-99' });
+  ok(wk.s === 200 && wk.h['content-type'] === 'video/mp4' && /immutable/.test(wk.h['cache-control']) && pedaco.s === 206 && pedaco.b.equals(wk.b.subarray(0, 100)), 'winks 3D: o vídeo vem guardável e aceita pedaços');
+  ok((await cru('/winks/coroa.webp')).h['content-type'] === 'image/webp' && (await Promise.all(['/winks/', '/winks/naotem.mp4', '/winks/coroa.txt', '/winks/..%2f.env', '/winks/%2e%2e/package.json', '/winks/../package.json'].map(p => cru(p)))).every(r => r.s === 404), 'winks 3D: nada além dos winks sai dessa pasta');
   // Janela de conversa: login e pedido da conversa na mesma leva (sem esperar o hello).
   const wsJ = new WebSocket(B.replace('http', 'ws') + '/ws');
   const vindas = [];

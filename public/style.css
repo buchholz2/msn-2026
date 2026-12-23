@@ -575,6 +575,8 @@ button.dp:hover { transform: scale(1.03); }
 .wink-grid button span { font-size: 30px; font-family: var(--emoji); transition: transform .2s; }
 .wink-grid button:hover { border-color: var(--accent); color: var(--text); }
 .wink-grid button:hover span { transform: scale(1.2) rotate(-6deg); }
+.wink-grid .wk-ic { height: 62px; margin: -4px 0 -2px; display: grid; place-items: center; }
+.wink-grid .wk-ic img { width: 70px; height: 62px; object-fit: contain; display: block; filter: drop-shadow(0 3px 5px rgba(10, 20, 50, .28)); }
 .stk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .stk-grid > button { position: relative; border: 0; background: transparent; border-radius: 14px; padding: 2px; display: grid; place-items: center; }
 .stk-grid > button:hover { background: var(--hover); }
@@ -594,7 +596,14 @@ button.dp:hover { transform: scale(1.03); }
 
 /* ----------------------------------------------------------- winks */
 #winkLayer { position: fixed; inset: 0; z-index: 9500; pointer-events: none; overflow: hidden; }
-.wk { position: absolute; left: 0; top: 0; translate: -50% -50%; font-family: var(--emoji); line-height: 1; will-change: transform, opacity; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .2)); }
+/* Cena 3D: o canvas passa um pouco da janela quando ela é estreita, para o desenho não ficar pequeno. */
+.wk3d { position: absolute; inset: 0; opacity: 0; transition: opacity .16s; }
+.wk3d.on { opacity: 1; }
+.wk3d.sai { opacity: 0; transition-duration: .25s; }
+.wk3d::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(8, 12, 28, .5), rgba(8, 12, 28, .26) 70%, rgba(8, 12, 28, .14)); }
+.wk3d canvas { position: absolute; left: 50%; top: 50%; width: max(100vw, min(178.6vh, 165vw)); aspect-ratio: 1600 / 896; translate: -50% -50%; }
+.wk-parado { position: absolute; left: 50%; top: 50%; width: min(60vmin, 420px); translate: -50% -50%; font: 40vmin/1 var(--emoji); text-align: center; animation: wkParado .5s cubic-bezier(.2, .8, .3, 1.4); }
+@keyframes wkParado { from { transform: scale(.3); opacity: 0; } }
 
 /* ------------------------------------------------------- taskbar */
 #taskbar {
@@ -1520,39 +1529,6 @@ button:hover > .ic .f, button:hover .ico .ic .f, .on > .ic .f { opacity: .3; }
 @keyframes baEntra { from { opacity: 0; transform: translate(-50%, 20px); } }
 @keyframes baGira { to { transform: rotate(360deg); } }
 
-/* --------------------------------------------------------- winks de cena (desenhados em código) */
-.wk-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.wk-svg .trinca {
-  fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round;
-  stroke-dasharray: 1; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .8)) drop-shadow(0 0 6px rgba(120, 170, 255, .45));
-}
-.wk-balao {
-  border-radius: 50% 50% 48% 52% / 55% 55% 45% 45%;
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .85) 0 7%, rgba(150, 205, 255, .95) 14%, #2f86e8 58%, #1a5bb5 100%);
-  box-shadow: inset -10px -14px 26px rgba(0, 30, 90, .35), 0 12px 26px rgba(0, 40, 110, .3);
-  filter: none;
-}
-.wk-balao::after { content: ''; position: absolute; left: 50%; bottom: -7%; width: 14%; height: 12%; translate: -50% 0; background: #1a5bb5; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.wk-mancha svg { display: block; overflow: visible; }
-.wk-mancha path { fill: rgba(70, 150, 245, .55); stroke: rgba(255, 255, 255, .55); stroke-width: 3; filter: drop-shadow(0 6px 14px rgba(0, 50, 140, .35)); }
-.wk-pingo {
-  position: absolute; left: 0; top: 0; height: 220px; transform-origin: top center; border-radius: 0 0 999px 999px;
-  background: linear-gradient(to bottom, rgba(70, 150, 245, .6), rgba(110, 180, 255, .75)); will-change: transform, opacity;
-}
-.wk-flecha svg { display: block; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .28)); }
-.wk-flecha .haste { fill: #c08a44; }
-.wk-flecha .ponta { fill: #dfe5ee; stroke: #8a95a6; stroke-width: 1; }
-.wk-flecha .pena { fill: #ff5fa2; }
-.wk-disco {
-  position: absolute; inset: -60%; transform-origin: 50% 30%;
-  background: repeating-conic-gradient(from 0deg at 50% 30%, rgba(255, 40, 160, .22) 0 9deg, transparent 9deg 18deg, rgba(0, 200, 255, .2) 18deg 27deg, transparent 27deg 36deg, rgba(255, 220, 0, .2) 36deg 45deg, transparent 45deg 54deg);
-  mix-blend-mode: screen;
-}
-.wk-fio { position: absolute; left: 0; top: 0; width: 2px; height: 1px; margin-left: -1px; transform-origin: top; background: rgba(200, 200, 210, .8); }
-.wk-escuro { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(20, 20, 45, .55), rgba(5, 5, 15, .85)); }
-.wk-clarao { position: absolute; inset: 0; background: #fff; }
-.wk-texto { font-family: 'Segoe UI Black', 'Arial Black', system-ui, sans-serif; font-weight: 900; color: #fff; letter-spacing: .02em; -webkit-text-stroke: 3px #5b2a86; text-shadow: 0 6px 0 #5b2a86, 0 14px 30px rgba(0, 0, 0, .5); }
-@media (prefers-reduced-motion: reduce) { .wk-disco { display: none; } }
 
 /* --------------------------------------------------------- janelas do app: diálogos abaixo da barra de título */
 .modo-app #overlay { top: 38px; padding: 6px 10px 10px; }
@@ -1642,40 +1618,8 @@ button:hover > .ic .f, button:hover .ico .ic .f, .on > .ic .f { opacity: .3; }
 @keyframes s-fundo { 0% { transform: scale(.3) rotate(-90deg); opacity: 0; } 100% { transform: none; opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .sticker .s-x, .sticker.novo, .sticker.novo::before { animation: none !important; } }
 
-/* Selo "novo" nos winks recém-chegados. */
 .wink-grid button { position: relative; }
-.w-novo {
-  position: absolute; top: 3px; right: 3px; padding: 1px 5px; border-radius: 6px; font: 800 9px/1.3 var(--font); font-style: normal;
-  text-transform: uppercase; letter-spacing: .04em; color: #fff; background: linear-gradient(135deg, #ff4d8d, #ff9f1a);
-}
 
-/* ------------------------------------------------ peças dos winks novos */
-.wk-luz {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--cor) 26%, transparent), transparent 55%),
-    radial-gradient(ellipse at 50% 50%, transparent 45%, color-mix(in srgb, var(--cor) 42%, transparent) 100%);
-}
-.wk-onda {
-  position: absolute; left: 0; top: 0; width: 100px; height: 100px; translate: -50% -50%; border-radius: 50%;
-  border: 3px solid var(--cor); box-shadow: 0 0 14px var(--cor), inset 0 0 14px var(--cor);
-}
-.wk-conf { position: absolute; left: 0; top: 0; width: 12px; height: 7px; translate: -50% -50%; border-radius: 2px; }
-.wk-brilho { position: absolute; left: 0; top: 0; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px 3px currentColor; }
-.wk-rojao { position: absolute; left: 0; top: 0; width: 4px; height: 70px; translate: -50% 0; border-radius: 2px; transform-origin: top; }
-.wk-noite { position: absolute; inset: 0; background: linear-gradient(rgba(6, 8, 32, .74), rgba(24, 10, 44, .58)); }
-.wk-arco { position: absolute; inset: 0; }
-.wk-arco svg { display: block; overflow: visible; filter: drop-shadow(0 0 12px rgba(255, 255, 255, .5)); }
-.wk-arco path { fill: none; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.wk-holofote { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, transparent 0 20%, rgba(18, 12, 0, .55) 50%, rgba(6, 4, 0, .78)); }
-.wk-raios {
-  position: absolute; left: 0; top: 0; translate: -50% -50%; border-radius: 50%;
-  background: repeating-conic-gradient(rgba(255, 210, 60, .5) 0 9deg, transparent 9deg 20deg);
-  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 100%); mask: radial-gradient(closest-side, #000 25%, transparent 100%);
-}
-.wk-texto.wk-gol { color: #ffe14d; -webkit-text-stroke-color: #0b7a32; text-shadow: 0 6px 0 #0b7a32, 0 14px 30px rgba(0, 0, 0, .45); }
-.wk-texto.wk-ouro { color: #ffd84d; -webkit-text-stroke-color: #8a5a00; text-shadow: 0 6px 0 #8a5a00, 0 14px 30px rgba(0, 0, 0, .5); }
-@media (prefers-reduced-motion: reduce) { .wk-raios, .wk-luz { display: none; } }
 
 /* ------------------------------------------- responder e encaminhar */
 .m-acts {
@@ -1730,17 +1674,6 @@ html.modo-tela, html.modo-tela body { background: transparent !important; overfl
 html.modo-tela body > :not(#winkLayer) { display: none !important; }
 html.modo-tela #winkLayer { z-index: 1; }
 
-/* --------------------------------------------- peças dos winks inspirados nos clássicos */
-.wk-fio { position: absolute; left: -1px; top: 0; width: 3px; transform-origin: 50% 0; background: linear-gradient(#444, #222); border-radius: 2px; }
-.wk-feixe {
-  position: absolute; left: 0; top: 0; transform-origin: 50% 0;
-  background: linear-gradient(rgba(140, 255, 190, .75), rgba(140, 255, 190, .12));
-  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); filter: blur(2px);
-}
-.wk-poca { position: absolute; left: 0; top: 0; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fff6fb, #ffc2de 55%, #ffb0d4cc 70%, transparent 72%); }
-.wk-strobo { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) 30%, var(--cor) 0, transparent 55%), linear-gradient(transparent 60%, color-mix(in srgb, var(--cor) 35%, transparent)); mix-blend-mode: screen; }
-.wk-lingua { position: absolute; left: 0; top: -9px; height: 18px; transform-origin: 0 50%; border-radius: 9px; background: linear-gradient(#ff8fb3, #e0447a); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
-.wk-texto.wk-verde { color: #b6ff6b; -webkit-text-stroke-color: #1f6b1f; text-shadow: 0 6px 0 #1f6b1f, 0 14px 30px rgba(0, 0, 0, .45); }
 
 /* --------------------------------------------- jogos clássicos e clipe de voz */
 .jogo-card { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; margin: 2px 0; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(20, 40, 90, .12); min-width: 220px; }

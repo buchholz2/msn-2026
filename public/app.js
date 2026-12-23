@@ -7,7 +7,6 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isMobile = () => innerWidth < 760;
@@ -92,37 +91,37 @@ const EMOTICONS = [
 const EMOJIS = '😀 😁 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 🤗 🤭 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 😮‍💨 😌 😔 😪 😴 😷 🤒 🥵 🥶 🥴 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 😮 😲 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 ☠️ 💩 🤡 👻 👽 👾 🤖 😺 😹 😻 🙈 🙉 🙊 💌 💘 💝 💖 💗 💓 💞 💕 ❣️ 💔 ❤️‍🔥 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💯 💢 💥 💫 💦 💨 💬 💭 💤 👋 🤚 ✋ 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 👍 👎 ✊ 👊 👏 🙌 🫶 👐 🤝 🙏 💪 🧠 👀 👁️ 👅 👄 🫦 🐶 🐱 🐸 🐐 🦄 🐧 🦋 🌹 🌸 🌈 ⭐ 🔥 ✨ 🎉 🎊 🎈 🎁 🎂 🍕 🍔 🍟 🍿 🍺 🍻 🥂 ☕ 🧋 ⚽ 🏀 🎮 🎧 🎸 🎵 📱 💻 📸 🚀 ✈️ 🏖️ 🇧🇷'.split(' ');
 
 const WINKS = {
-  toc: { n: 'Toc-toc', e: '👊', fx: 'toc', cor: '#ffb020' },
-  balao: { n: 'Bexiga d’água', e: '💦', fx: 'balao', cor: '#3d8bff' },
-  flechada: { n: 'Flechada', e: '💘', fx: 'flechada', cor: '#ff4d8d' },
-  rock: { n: 'Rock!', e: '🎸', fx: 'rock', cor: '#ff3b3b' },
-  danca: { n: 'Dancinha', e: '🪩', fx: 'danca' },
-  bu: { n: 'Susto', e: '👻', fx: 'bu' },
-  fogos: { n: 'Fogos', e: '🎆', fx: 'fogos' },
-  unicornio: { n: 'Arco-íris', e: '🦄', fx: 'unicornio' },
-  dinheiro: { n: 'Chuva de grana', e: '🤑', fx: 'dinheiro', cor: '#3ddc84' },
-  foguete: { n: 'Decolar', e: '🚀', fx: 'foguete', cor: '#ff9f1a' },
-  gol: { n: 'Gol!', e: '⚽', fx: 'gol', cor: '#2bd46a' },
-  coroa: { n: 'Lenda', e: '👑', fx: 'coroa' },
-  ideia: { n: 'Ideia!', e: '💡', fx: 'ideia', novo: 1 },
-  ovni: { n: 'Abdução', e: '🛸', fx: 'ovni', cor: '#3dffa0', novo: 1 },
-  sorvete: { n: 'Sorvete caiu', e: '🍦', fx: 'sorvete', cor: '#7ab8ff', novo: 1 },
-  porquinho: { n: 'Forró do porquinho', e: '🐷', fx: 'porquinho', cor: '#ff8fc2', novo: 1 },
-  careta: { n: 'Careta', e: '😜', fx: 'careta', novo: 1 },
-  balada: { n: 'Balada', e: '🕺', fx: 'balada', novo: 1 },
-  mosca: { n: 'Sapo guloso', e: '🪰', fx: 'mosca', cor: '#2bd46a', novo: 1 },
-  beijo: { n: 'Beijo', e: '💋', fx: 'burst', set: ['💋', '💋', '😘'], cor: '#ff4d8d' },
-  coracoes: { n: 'Corações', e: '💖', fx: 'rise', set: ['❤️', '💖', '💕', '💗', '💘'], cor: '#ff4d8d' },
-  risada: { n: 'Gargalhada', e: '🤣', fx: 'bounce', cor: '#ffc233' },
-  chuva: { n: 'Chuva', e: '🌧️', fx: 'fall', set: ['💧', '💧', '💦'], cor: '#3d8bff' },
-  festa: { n: 'Festa', e: '🎉', fx: 'confetti', set: ['🎉', '🎊', '✨', '🥳', '🎈'], cor: '#ff9f1a' },
-  sapo: { n: 'Sapinho', e: '🐸', fx: 'hop', cor: '#2bd46a' },
-  fogo: { n: 'Pegando fogo', e: '🔥', fx: 'rise', set: ['🔥'], cor: '#ff5a00' },
-  tchau: { n: 'Tchauzinho', e: '👋', fx: 'wave', cor: '#ffc233' },
-  flores: { n: 'Flores', e: '🌹', fx: 'fall', set: ['🌹', '🌸', '🌷', '💐', '🌺'], cor: '#ff6fb1' },
-  estrelas: { n: 'Estrelas', e: '🌟', fx: 'burst', set: ['⭐', '🌟', '✨', '💫'], cor: '#ffd23f' },
-  raio: { n: 'Trovão', e: '⚡', fx: 'flash', set: ['⚡'], cor: '#6f8cff' },
-  bolo: { n: 'Parabéns', e: '🎂', fx: 'cake', set: ['🎉', '🎊', '🎈', '✨'], cor: '#ff7ac8' },
+  toc: { n: 'Toc-toc', e: '👊' },
+  balao: { n: 'Bexiga d’água', e: '💦' },
+  flechada: { n: 'Flechada', e: '💘' },
+  rock: { n: 'Rock!', e: '🎸' },
+  danca: { n: 'Dancinha', e: '🪩' },
+  bu: { n: 'Susto', e: '👻' },
+  fogos: { n: 'Fogos', e: '🎆' },
+  unicornio: { n: 'Arco-íris', e: '🦄' },
+  dinheiro: { n: 'Chuva de grana', e: '🤑' },
+  foguete: { n: 'Decolar', e: '🚀' },
+  gol: { n: 'Gol!', e: '⚽' },
+  coroa: { n: 'Lenda', e: '👑' },
+  ideia: { n: 'Ideia!', e: '💡' },
+  ovni: { n: 'Abdução', e: '🛸' },
+  sorvete: { n: 'Sorvete caiu', e: '🍦' },
+  porquinho: { n: 'Forró do porquinho', e: '🐷' },
+  careta: { n: 'Careta', e: '😜' },
+  balada: { n: 'Balada', e: '🕺' },
+  mosca: { n: 'Sapo guloso', e: '🪰' },
+  beijo: { n: 'Beijo', e: '💋' },
+  coracoes: { n: 'Corações', e: '💖' },
+  risada: { n: 'Gargalhada', e: '🤣' },
+  chuva: { n: 'Chuva', e: '🌧️' },
+  festa: { n: 'Festa', e: '🎉' },
+  sapo: { n: 'Sapinho', e: '🐸' },
+  fogo: { n: 'Pegando fogo', e: '🔥' },
+  tchau: { n: 'Tchauzinho', e: '👋' },
+  flores: { n: 'Flores', e: '🌹' },
+  estrelas: { n: 'Estrelas', e: '🌟' },
+  raio: { n: 'Trovão', e: '⚡' },
+  bolo: { n: 'Parabéns', e: '🎂' },
 };
 
 // Figurinhas animadas próprias, no estilo "meme com legenda" de hoje em dia.
@@ -546,17 +545,17 @@ const SONS_WINK = {
     });
     for (let i = 0; i < 8; i++) s.tone(2400 + Math.random() * 2000, 1.1 + i * 0.1, 0.3, 'sine', 0.04);
   },
-  beijo(s) { s.glide(1100, 520, 0.1, 0.2, 'sine', 0.12); s.noise(0.1, 0.05, 0.06, 3000, 'highpass'); s.glide(1300, 600, 0.45, 0.25, 'sine', 0.1); },
-  coracoes(s) { [784, 988, 1175, 1568, 1976].forEach((f, i) => s.tone(f, i * 0.13, 0.5, 'sine', 0.07)); },
-  risada(s) { for (let i = 0; i < 6; i++) s.glide(560 - i * 25, 430 - i * 25, 0.4 + i * 0.16, 0.12, 'square', 0.04); },
-  chuva(s) { s.noise(0, 2.8, 0.07, 1800); for (let i = 0; i < 10; i++) s.glide(2400, 1500, Math.random() * 2.6, 0.06, 'sine', 0.03); },
-  festa(s) { s.glide(300, 620, 0, 0.55, 'sawtooth', 0.05); for (let i = 0; i < 6; i++) s.noise(0.5 + Math.random() * 1.6, 0.05, 0.14, 1500, 'highpass'); },
-  sapo(s) { [0.3, 0.9, 1.5].forEach(t => { s.glide(260, 140, t, 0.09, 'square', 0.06); s.glide(240, 125, t + 0.11, 0.13, 'square', 0.06); }); },
-  fogo(s) { s.noise(0, 2.6, 0.05, 900, 'bandpass'); for (let i = 0; i < 14; i++) s.noise(Math.random() * 2.4, 0.025, 0.1, 2500, 'highpass'); },
-  tchau(s) { s.glide(1200, 1900, 0.1, 0.22, 'sine', 0.08); s.glide(1900, 1100, 0.34, 0.32, 'sine', 0.08); },
+  beijo(s) { s.glide(420, 900, 0.62, 0.3, 'sine', 0.05); s.glide(1300, 500, 0.92, 0.2, 'sine', 0.13); s.noise(0.92, 0.05, 0.12, 3000, 'highpass'); [1318, 1568, 2093, 2637].forEach((f, i) => s.tone(f, 1.02 + i * 0.09, 0.5, 'sine', 0.05)); },
+  coracoes(s) { [784, 988, 1175, 1568, 1976, 1568, 1175, 1568, 1976, 2349].forEach((f, i) => s.tone(f, 0.1 + i * 0.22, 0.7, 'sine', 0.06)); },
+  risada(s) { for (let i = 0; i < 15; i++) s.glide(560 - (i % 8) * 22, 430 - (i % 8) * 22, 0.4 + i * 0.16, 0.12, 'square', 0.04); },
+  chuva(s) { s.noise(0.3, 3.4, 0.07, 1800); [1.3, 1.5, 2.9].forEach(t => s.glide(620, 420, t, 0.11, 'square', 0.035)); for (let i = 0; i < 14; i++) s.glide(2400, 1500, 0.4 + Math.random() * 2.9, 0.06, 'sine', 0.03); },
+  festa(s) { s.noise(0.55, 0.12, 0.35, 1800); s.tone(110, 0.55, 0.18, 'sine', 0.3); [523, 659, 784, 1046].forEach((f, i) => s.tone(f, 0.85 + i * 0.09, 0.5, 'triangle', 0.07)); for (let i = 0; i < 6; i++) s.noise(0.5 + Math.random() * 1.6, 0.05, 0.14, 1500, 'highpass'); },
+  sapo(s) { [0.3, 0.9, 1.5].forEach(t => { s.glide(260, 140, t, 0.09, 'square', 0.06); s.glide(240, 125, t + 0.11, 0.13, 'square', 0.06); }); [0.5, 1.12, 2.15].forEach(t => s.glide(220, 640, t, 0.26, 'sine', 0.07)); },
+  fogo(s) { s.noise(0, 0.6, 0.14, 300, 'lowpass', 1500); s.noise(0, 3.4, 0.06, 900, 'bandpass'); for (let i = 0; i < 20; i++) s.noise(Math.random() * 3.2, 0.025, 0.1, 2500, 'highpass'); },
+  tchau(s) { s.glide(300, 700, 0, 0.2, 'sine', 0.06); [[784, 0.7], [988, 0.82], [1175, 0.94], [1568, 1.06]].forEach(([f, t]) => s.tone(f, t, 0.5, 'triangle', 0.07)); for (let i = 0; i < 7; i++) s.noise(0.4 + i * 0.285, 0.12, 0.035, 1400, 'bandpass', 700); },
   flores(s) { [523, 587, 659, 784, 880, 1046, 1175, 1318].forEach((f, i) => s.tone(f, i * 0.09, 0.6, 'triangle', 0.06)); },
   estrelas(s) { for (let i = 0; i < 10; i++) s.tone(1800 + Math.random() * 1600, 0.3 + i * 0.12, 0.25, 'sine', 0.05); },
-  raio(s) { s.noise(0, 0.18, 0.3, 3000, 'highpass'); s.noise(0.05, 2.2, 0.32, 500, 'lowpass', 70); },
+  raio(s) { [[0.45, 0.9], [1.35, 1.9]].forEach(([t, d]) => { s.noise(t, 0.18, 0.3, 3000, 'highpass'); s.noise(t + 0.04, d, 0.32, 500, 'lowpass', 70); s.tone(50, t, 0.4, 'sine', 0.25); }); },
   bolo(s) { [[523, 0.8], [659, 0.95], [784, 1.1], [1046, 1.3]].forEach(([f, t], i) => s.tone(f, t, i === 3 ? 0.9 : 0.2, 'triangle', 0.1)); },
 };
 Sound.init();
@@ -2709,11 +2708,13 @@ function winkPicker(cv, anchor) {
       tab = t;
       LS.set('abaWinks', t);
       $$('.picker-tabs button', p).forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-      if (t === 'b') grid.innerHTML = Object.entries(WINKS).map(([k, w]) => `<button data-w="${k}"><span>${w.e}</span>${esc(w.n)}${w.novo ? '<i class="w-novo">novo</i>' : ''}</button>`).join('');
+      if (t === 'b') grid.innerHTML = Object.entries(WINKS).map(([k, w]) => `<button data-w="${k}"><span class="wk-ic"><img src="${arqWink(k, 'webp')}" alt="${w.e}" loading="lazy"></span>${esc(w.n)}</button>`).join('');
       else grid.innerHTML = `<button class="stk-new" data-act2="novo"><span>➕</span>Adicionar</button>` +
         (me.winks || []).map(w => `<button data-w="u-${esc(w.id)}" title="${esc(w.n)}" class="wk-meu">${miniWink(w)}<b>${esc(w.n)}</b><span class="stk-del" data-wdel="${esc(w.id)}" title="Tirar dos meus winks">✕</span></button>`).join('');
     };
     show(tab === 'm' ? 'm' : 'b');
+    grid.addEventListener('error', e => { if (e.target.matches?.('.wk-ic img')) e.target.replaceWith(e.target.alt); }, true); // sem miniatura: emoji
+    grid.addEventListener('pointerover', e => { const w = e.target.closest('[data-w]')?.dataset.w; if (WINKS[w]) baixaWink(w).catch(() => {}); }); // já vai baixando o que está debaixo do mouse
     p.addEventListener('click', e => {
       const t = e.target.closest('[data-tab]');
       if (t) return show(t.dataset.tab);
@@ -3217,1019 +3218,105 @@ function tocarWink(key) {
 window.chrome?.webview?.addEventListener('message', e => {
   if (e.data?.type === 'telaRecusou' && winkValido(e.data.key)) playWink(e.data.key);
 });
-function playWink(key, tk) {
-  if (winkProprio(key)) return playWinkProprio(key.slice(2), tk);
-  const w = WINKS[key];
-  if (!w) return;
-  const L = $('#winkLayer');
-  const W = innerWidth;
-  const Ht = innerHeight;
-  const cx = W / 2;
-  const cy = Ht / 2;
-  const set = w.set || [w.e];
-  // Põe um elemento na camada dos winks, anima e tira quando acaba.
-  // opts.quadro: easing de cada trecho (o tempo total fica linear e bate com o som e os trancos).
-  const poe = (node, frames, { quadro, ...opts } = {}) => {
-    L.append(node);
-    if (quadro) frames = frames.map(f => ('easing' in f ? f : { ...f, easing: quadro }));
-    const a = node.animate(frames, { fill: 'both', easing: 'cubic-bezier(.2,.6,.3,1)', ...opts });
-    a.onfinish = () => node.remove();
-    return node;
-  };
-  const spawn = (ch, size, frames, opts) => {
-    const s = document.createElement('span');
-    s.className = 'wk';
-    s.textContent = ch;
-    s.style.fontSize = size + 'px';
-    return poe(s, frames, opts);
-  };
-  const bloco = (cls, html = '') => {
-    const d = document.createElement('div');
-    d.className = cls;
-    d.innerHTML = html;
-    return d;
-  };
-  const depois = (ms, fn) => setTimeout(fn, ms);
-  // Tranco na tela (batida, guitarra).
-  const tranco = (f = 6) => document.body.animate([
-    { translate: '0 0' }, { translate: `${f}px ${-f / 2}px` }, { translate: `${-f}px ${f / 2}px` }, { translate: `${f / 2}px 0` }, { translate: '0 0' },
-  ], { duration: 220 });
-  // Explosão de emojis saindo de um ponto.
-  const estouro = (x, y, lista, n = 18, alcance = 260, atraso = 0) => {
-    for (let i = 0; i < n; i++) {
-      const a = rnd(0, Math.PI * 2);
-      const d = rnd(alcance * 0.4, alcance);
-      spawn(pick(lista), rnd(20, 46), [
-        { transform: at(x, y, 'scale(.3)'), opacity: 0 }, { opacity: 1, offset: 0.15 },
-        { transform: at(x + Math.cos(a) * d, y + Math.sin(a) * d, `rotate(${rnd(-120, 120)}deg)`), opacity: 0 },
-      ], { duration: rnd(900, 1600), delay: atraso + rnd(0, 150), easing: 'cubic-bezier(.1,.7,.3,1)' });
+// Cada wink é uma cena 3D feita no Blender (winks3d/), num vídeo de duas metades: em cima a cor, embaixo a
+// transparência. Aqui a placa de vídeo junta as duas num <canvas> transparente por cima de tudo.
+const WINKS_V = '1'; // aumente ao trocar os vídeos (eles ficam guardados no navegador por 1 ano)
+const arqWink = (key, ext) => `winks/${key}.${ext}?v=${WINKS_V}`;
+const videosWink = new Map();
+function baixaWink(key) {
+  let v = videosWink.get(key);
+  if (!v) {
+    v = fetch(arqWink(key, 'mp4')).then(r => { if (!r.ok) throw new Error('sem vídeo'); return r.blob(); }).then(b => URL.createObjectURL(b));
+    v.catch(() => videosWink.delete(key));
+    videosWink.set(key, v);
+    for (const [k, u] of videosWink) { // só os últimos ficam na memória
+      if (videosWink.size <= 4) break;
+      videosWink.delete(k);
+      setTimeout(() => u.then(URL.revokeObjectURL, () => {}), 12000);
     }
-  };
-  const bigSize = Math.min(W, Ht) * 0.34;
-  const at = (x, y, extra = '') => `translate(${x}px, ${y}px) ${extra}`;
-  // Luz colorida na tela inteira (centro e bordas) enquanto o wink acontece.
-  const luz = (cor, dur = 3000) => {
-    const d = bloco('wk-luz');
-    d.style.setProperty('--cor', cor);
-    poe(d, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-  };
-  // Onda de choque: um anel que cresce a partir de um ponto.
-  const onda = (x, y, cor, atraso = 0) => {
-    const d = bloco('wk-onda');
-    d.style.setProperty('--cor', cor);
-    const f = (Math.max(W, Ht) * 1.3) / 100;
-    poe(d, [{ transform: at(x, y, 'scale(.1)'), opacity: 0 }, { transform: at(x, y, 'scale(.2)'), opacity: 1, offset: 0.03 }, { transform: at(x, y, `scale(${f})`), opacity: 0 }], { duration: 950, delay: atraso, easing: 'cubic-bezier(.1,.6,.3,1)' });
-  };
-  // Confete de papel colorido saindo de um ponto e caindo.
-  const confete = (x, y, cores, n = 40, alcance = 300, atraso = 0) => {
-    for (let i = 0; i < n; i++) {
-      const c = document.createElement('i');
-      c.className = 'wk-conf';
-      c.style.background = pick(cores);
-      const a = rnd(Math.PI * 1.05, Math.PI * 1.95);
-      const d = rnd(alcance * 0.4, alcance);
-      const dx = Math.cos(a) * d;
-      const dy = Math.sin(a) * d;
-      poe(c, [
-        { transform: at(x, y, 'rotate(0) scale(.6)'), opacity: 0, easing: 'cubic-bezier(.1,.7,.3,1)' },
-        { opacity: 1, offset: 0.02 },
-        { transform: at(x + dx, y + dy, `rotate(${rnd(180, 540)}deg) rotateX(${rnd(0, 360)}deg)`), opacity: 1, offset: 0.35, easing: 'cubic-bezier(.4,0,.8,.6)' },
-        { transform: at(x + dx * 1.3 + rnd(-60, 60), y + dy + Ht * 0.7, `rotate(${rnd(540, 1080)}deg) rotateX(${rnd(360, 900)}deg)`), opacity: 0.2 },
-      ], { duration: rnd(2200, 3200), delay: atraso + rnd(0, 120), easing: 'linear' });
-    }
-  };
-  Sound.wink(key);
-  if (w.cor) luz(w.cor, w.fx === 'rise' || w.fx === 'fall' ? 3600 : 3000);
-  if (['burst', 'flash', 'cake', 'bounce', 'hop', 'wave'].includes(w.fx)) { onda(cx, cy, w.cor || '#fff', 120); onda(cx, cy, '#ffffff', 300); }
-  switch (w.fx) {
-    case 'rise':
-      for (let i = 0; i < 30; i++) {
-        const x = rnd(0, W);
-        spawn(pick(set), rnd(28, 72), [
-          { transform: at(x, Ht + 80, 'scale(.5)'), opacity: 0 }, { opacity: 1, offset: 0.15 },
-          { transform: at(x + rnd(-150, 150), -100, `scale(1.15) rotate(${rnd(-40, 40)}deg)`), opacity: 0.2 },
-        ], { duration: rnd(2200, 3800), delay: rnd(0, 1000) });
-      }
-      break;
-    case 'fall':
-      for (let i = 0; i < 40; i++) {
-        const x = rnd(0, W);
-        spawn(pick(set), rnd(22, 56), [
-          { transform: at(x, -80), opacity: 0 }, { opacity: 1, offset: 0.1 },
-          { transform: at(x + rnd(-90, 90), Ht + 80, `rotate(${rnd(-120, 120)}deg)`), opacity: 0.8 },
-        ], { duration: rnd(1800, 3200), delay: rnd(0, 1500), easing: 'cubic-bezier(.4,0,.8,1)' });
-      }
-      break;
-    case 'burst':
-      spawn(w.e, bigSize, [
-        { transform: at(cx, cy, 'scale(0) rotate(-20deg)'), opacity: 0 },
-        { transform: at(cx, cy, 'scale(1.2) rotate(6deg)'), opacity: 1, offset: 0.2 },
-        { transform: at(cx, cy, 'scale(1) rotate(0)'), opacity: 1, offset: 0.7 },
-        { transform: at(cx, cy, 'scale(1.5)'), opacity: 0 },
-      ], { duration: 2600 });
-      for (let i = 0; i < 32; i++) {
-        const a = rnd(0, Math.PI * 2);
-        const d = rnd(160, Math.max(W, Ht) * 0.6);
-        spawn(pick(set), rnd(24, 56), [
-          { transform: at(cx, cy, 'scale(.2)'), opacity: 0 }, { opacity: 1, offset: 0.2 },
-          { transform: at(cx + Math.cos(a) * d, cy + Math.sin(a) * d, `rotate(${rnd(-90, 90)}deg)`), opacity: 0 },
-        ], { duration: rnd(1400, 2400), delay: 300 + rnd(0, 400) });
-      }
-      break;
-    case 'confetti':
-    case 'cake': {
-      if (w.fx === 'cake') {
-        spawn(w.e, bigSize, [
-          { transform: at(cx, Ht + bigSize, 'scale(.6)'), opacity: 1 },
-          { transform: at(cx, cy, 'scale(1.1)'), offset: 0.25 },
-          { transform: at(cx, cy - 30, 'scale(1)'), offset: 0.35 },
-          { transform: at(cx, cy, 'scale(1)'), offset: 0.45 },
-          { transform: at(cx, cy, 'scale(1)'), opacity: 1, offset: 0.8 },
-          { transform: at(cx, cy, 'scale(1.3)'), opacity: 0 },
-        ], { duration: 3400 });
-      }
-      for (let i = 0; i < 64; i++) {
-        const left = i % 2 === 0;
-        const x0 = left ? -20 : W + 20;
-        const y0 = Ht * 0.85;
-        const x1 = left ? rnd(W * 0.1, W * 0.75) : rnd(W * 0.25, W * 0.9);
-        const peak = rnd(Ht * 0.05, Ht * 0.4);
-        spawn(pick(set), rnd(20, 44), [
-          { transform: at(x0, y0) },
-          { transform: at((x0 + x1) / 2, peak, `rotate(${rnd(-180, 180)}deg)`), offset: 0.45, easing: 'ease-in' },
-          { transform: at(x1, Ht + 60, `rotate(${rnd(-360, 360)}deg)`), opacity: 0.9 },
-        ], { duration: rnd(2200, 3400), delay: rnd(0, 500) + (w.fx === 'cake' ? 700 : 0), easing: 'ease-out' });
-      }
-      break;
-    }
-    case 'bounce':
-      spawn(w.e, bigSize, [
-        { transform: at(cx, Ht + bigSize), opacity: 1 },
-        { transform: at(cx, cy, 'scale(1.1,.9)'), offset: 0.2 },
-        { transform: at(cx, cy - 140, 'scale(.95,1.05) rotate(-8deg)'), offset: 0.32 },
-        { transform: at(cx, cy, 'scale(1.1,.9)'), offset: 0.44 },
-        { transform: at(cx, cy - 70, 'rotate(8deg)'), offset: 0.54 },
-        { transform: at(cx, cy, 'scale(1.05,.95)'), offset: 0.64 },
-        { transform: at(cx, cy - 25, 'rotate(-4deg)'), offset: 0.72 },
-        { transform: at(cx, cy), opacity: 1, offset: 0.85 },
-        { transform: at(cx, cy, 'scale(0)'), opacity: 0 },
-      ], { duration: 3000, easing: 'ease-in-out' });
-      break;
-    case 'hop': {
-      const frames = [];
-      const n = 6;
-      for (let i = 0; i <= n; i++) {
-        const x = -bigSize / 2 + (W + bigSize) * (i / n);
-        frames.push({ transform: at(x, cy + 80, 'scale(1.1,.85)'), easing: 'ease-out' });
-        if (i < n) frames.push({ transform: at(x + (W + bigSize) / n / 2, cy - 120, 'scale(.95,1.08) rotate(-6deg)'), easing: 'ease-in' });
-      }
-      spawn(w.e, bigSize * 0.7, frames, { duration: 3200, easing: 'linear' });
-      break;
-    }
-    case 'wave':
-      spawn(w.e, bigSize, [
-        { transform: at(cx, cy, 'scale(0)'), opacity: 0 },
-        { transform: at(cx, cy, 'scale(1) rotate(0)'), opacity: 1, offset: 0.12 },
-        { transform: at(cx, cy, 'rotate(-22deg)'), offset: 0.24 }, { transform: at(cx, cy, 'rotate(22deg)'), offset: 0.36 },
-        { transform: at(cx, cy, 'rotate(-22deg)'), offset: 0.48 }, { transform: at(cx, cy, 'rotate(22deg)'), offset: 0.6 },
-        { transform: at(cx, cy, 'rotate(-10deg)'), offset: 0.72 }, { transform: at(cx, cy, 'rotate(0)'), opacity: 1, offset: 0.85 },
-        { transform: at(cx, cy, 'scale(.2)'), opacity: 0 },
-      ], { duration: 2800, easing: 'ease-in-out' });
-      break;
-    case 'flash': {
-      const f = document.createElement('div');
-      f.style.cssText = 'position:absolute;inset:0;background:#fff';
-      L.append(f);
-      f.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.05 }, { opacity: 0, offset: 0.15 }, { opacity: 0.7, offset: 0.22 }, { opacity: 0 }], { duration: 1200 }).onfinish = () => f.remove();
-      for (let i = 0; i < 14; i++) {
-        const x = rnd(0, W);
-        spawn('⚡', rnd(50, 110), [{ transform: at(x, -100, 'scale(1.2)'), opacity: 1 }, { transform: at(x + rnd(-40, 40), Ht + 100, 'scale(1)'), opacity: 0.6 }], { duration: rnd(500, 900), delay: rnd(0, 1500), easing: 'ease-in' });
-      }
-      spawn('🌩️', bigSize, [{ transform: at(cx, cy, 'scale(.3)'), opacity: 0 }, { transform: at(cx, cy, 'scale(1)'), opacity: 1, offset: 0.2 }, { transform: at(cx, cy), opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2400 });
-      break;
-    }
-
-    /* ---- Winks "de tela inteira", com cena e som (desenhos e sons próprios, feitos em código) ---- */
-
-    // Toc-toc: um soco bate três vezes na tela e o vidro vai trincando onde bateu.
-    case 'toc': {
-      const px = cx + rnd(-40, 40);
-      const py = cy + rnd(-30, 30);
-      const dur = 2200;
-      const batidas = [0.2, 0.44, 0.68];
-      spawn('👊', bigSize * 0.9, [
-        { transform: at(px, py, 'scale(.4)'), opacity: 0 },
-        { transform: at(px, py, 'scale(.8)'), opacity: 1, offset: 0.1 },
-        { transform: at(px, py, 'scale(1.15)'), offset: 0.2, easing: 'ease-in' },
-        { transform: at(px, py, 'scale(.82)'), offset: 0.32, easing: 'ease-in' },
-        { transform: at(px, py, 'scale(1.15)'), offset: 0.44 },
-        { transform: at(px, py, 'scale(.82)'), offset: 0.56, easing: 'ease-in' },
-        { transform: at(px, py, 'scale(1.2)'), offset: 0.68 },
-        { transform: at(px, py, 'scale(.7)'), opacity: 1, offset: 0.82 },
-        { transform: at(px, py, 'scale(.3)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-out' });
-      const NS = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('class', 'wk-svg');
-      svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
-      L.append(svg);
-      batidas.forEach((b, k) => depois(dur * b, () => {
-        tranco(4 + k * 3);
-        const R = Math.min(W, Ht) * (0.12 + k * 0.1);
-        const n = 6 + k * 3;
-        let d = '';
-        for (let i = 0; i < n; i++) {
-          let a = (i / n) * Math.PI * 2 + rnd(-0.3, 0.3);
-          let r = rnd(6, 16);
-          let x = px + Math.cos(a) * r;
-          let y = py + Math.sin(a) * r;
-          d += `M${x.toFixed(1)} ${y.toFixed(1)}`;
-          const fim = R * rnd(0.55, 1);
-          while (r < fim) {
-            r += rnd(20, 44);
-            a += rnd(-0.16, 0.16);
-            x = px + Math.cos(a) * r;
-            y = py + Math.sin(a) * r;
-            d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
-          }
-        }
-        // Anel quebrado em volta do ponto da batida.
-        const ra = R * 0.45;
-        for (let i = 0; i < n; i++) {
-          if (Math.random() < 0.35) continue;
-          const a0 = (i / n) * Math.PI * 2;
-          const a1 = ((i + 1) / n) * Math.PI * 2;
-          const r0 = ra * rnd(0.8, 1.2);
-          d += `M${(px + Math.cos(a0) * r0).toFixed(1)} ${(py + Math.sin(a0) * r0).toFixed(1)}L${(px + Math.cos(a1) * ra * rnd(0.8, 1.2)).toFixed(1)} ${(py + Math.sin(a1) * ra * rnd(0.8, 1.2)).toFixed(1)}`;
-        }
-        const p = document.createElementNS(NS, 'path');
-        p.setAttribute('class', 'trinca');
-        p.setAttribute('d', d);
-        p.setAttribute('pathLength', '1');
-        svg.append(p);
-        p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 160 + k * 60, fill: 'both', easing: 'ease-out' });
-      }));
-      depois(dur * 0.68 + 1100, () => svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'both' }).onfinish = () => svg.remove());
-      break;
-    }
-
-    // Bexiga d'água: voa até a tela, estoura, espirra e escorre.
-    case 'balao': {
-      const tx = cx + rnd(-60, 60);
-      const ty = cy + rnd(-40, 20);
-      const tam = bigSize * 0.55;
-      const bx = bloco('wk wk-balao');
-      bx.style.width = bx.style.height = tam + 'px';
-      poe(bx, [
-        { transform: at(rnd(W * 0.25, W * 0.75), Ht + tam, 'scale(.5) rotate(-25deg)') },
-        { transform: at((tx + cx) / 2, ty - Ht * 0.18, 'scale(.85,.95) rotate(12deg)'), offset: 0.55 },
-        { transform: at(tx, ty, 'scale(1.3,1.05) rotate(0)') },
-      ], { duration: 750, easing: 'cubic-bezier(.3,.1,.7,1)' });
-      depois(740, () => {
-        tranco(5);
-        const R = Math.min(W, Ht) * 0.26;
-        let d = '';
-        const n = 16;
-        for (let i = 0; i <= n; i++) {
-          const a = (i / n) * Math.PI * 2;
-          const r = (i % n === 0 ? 1 : rnd(0.62, 1)) * R * (Math.random() < 0.25 ? 1.3 : 1);
-          const x = R * 1.4 + Math.cos(a) * r;
-          const y = R * 1.4 + Math.sin(a) * r;
-          if (i === 0) d += `M${x.toFixed(1)} ${y.toFixed(1)}`;
-          else { const am = a - Math.PI / n; const rm = R * rnd(0.72, 0.95); d += `Q${(R * 1.4 + Math.cos(am) * rm).toFixed(1)} ${(R * 1.4 + Math.sin(am) * rm).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }
-        }
-        const mancha = bloco('wk wk-mancha', `<svg viewBox="0 0 ${R * 2.8} ${R * 2.8}" width="${R * 2.8}" height="${R * 2.8}"><path d="${d}Z"/></svg>`);
-        poe(mancha, [
-          { transform: at(tx, ty, 'scale(.2)'), opacity: 1 },
-          { transform: at(tx, ty, 'scale(1.08)'), offset: 0.06 },
-          { transform: at(tx, ty, 'scale(1)'), opacity: 1, offset: 0.12 },
-          { transform: at(tx, ty + 30, 'scale(1)'), opacity: 1, offset: 0.8 },
-          { transform: at(tx, ty + 60, 'scale(1)'), opacity: 0 },
-        ], { duration: 3000, easing: 'ease-out' });
-        estouro(tx, ty, ['💧', '💦', '💧'], 22, Math.max(W, Ht) * 0.45);
-        for (let i = 0; i < 7; i++) {
-          const pingo = bloco('wk-pingo');
-          const largura = rnd(8, 18);
-          pingo.style.width = largura + 'px';
-          const x = tx + rnd(-R * 0.7, R * 0.7) - largura / 2;
-          const y = ty + rnd(R * 0.45, R * 0.8);
-          const fim = `scaleY(${rnd(0.5, 1.4).toFixed(2)})`;
-          poe(pingo, [
-            { transform: at(x, y, 'scaleY(0)'), opacity: 0.9 },
-            { transform: at(x, y, fim), opacity: 0.85, offset: 0.8 },
-            { transform: at(x, y + 30, fim), opacity: 0 },
-          ], { duration: rnd(2200, 2900), delay: rnd(100, 500), easing: 'cubic-bezier(.5,0,.8,1)' });
-        }
-      });
-      break;
-    }
-
-    // Flechada: um coração aparece, a flecha voa e acerta em cheio.
-    case 'flechada': {
-      const dur = 3600;
-      const acerto = 1300;
-      spawn('❤️', bigSize * 0.85, [
-        { transform: at(cx, cy, 'scale(0)'), opacity: 0 },
-        { transform: at(cx, cy, 'scale(1.05)'), opacity: 1, offset: 0.12 },
-        { transform: at(cx, cy, 'scale(.94)'), offset: 0.2 },
-        { transform: at(cx, cy, 'scale(1)'), offset: 0.28 },
-        { transform: at(cx, cy, 'scale(1)'), offset: acerto / dur },
-        { transform: at(cx, cy, 'scale(1.35)'), offset: 0.44 },
-        { transform: at(cx, cy, 'scale(1.1)'), offset: 0.52 },
-        { transform: at(cx, cy, 'scale(1.3)'), offset: 0.6 },
-        { transform: at(cx, cy, 'scale(1.15)'), opacity: 1, offset: 0.85 },
-        { transform: at(cx, cy - 40, 'scale(.6)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      const comp = Math.min(W * 0.55, bigSize * 1.3);
-      const ang = -0.32;
-      const meio = { x: cx - Math.cos(ang) * comp * 0.38, y: cy - Math.sin(ang) * comp * 0.38 };
-      const ini = { x: meio.x - Math.cos(ang) * W * 0.8, y: meio.y - Math.sin(ang) * W * 0.8 };
-      const flecha = bloco('wk wk-flecha', `<svg viewBox="0 0 200 28" width="${comp}" height="${comp * 0.14}">
-        <path d="M6 6 L34 14 L6 22 L14 14Z M18 4 L44 14 L18 24 L26 14Z" class="pena"/>
-        <rect x="16" y="12.5" width="166" height="3" rx="1.5" class="haste"/>
-        <path d="M178 5 L200 14 L178 23 L184 14Z" class="ponta"/></svg>`);
-      const rot = `rotate(${ang}rad)`;
-      poe(flecha, [
-        { transform: at(ini.x, ini.y, rot), opacity: 1 },
-        { transform: at(ini.x, ini.y, rot), offset: 0.24, easing: 'cubic-bezier(.5,0,.9,.6)' },
-        { transform: at(meio.x, meio.y, rot), offset: acerto / dur, easing: 'ease-out' },
-        { transform: at(meio.x, meio.y, rotate2(ang, 0.04)), offset: 0.4 },
-        { transform: at(meio.x, meio.y, rotate2(ang, -0.03)), offset: 0.44 },
-        { transform: at(meio.x, meio.y, rot), opacity: 1, offset: 0.85 },
-        { transform: at(meio.x, meio.y - 40, rot), opacity: 0 },
-      ], { duration: dur, easing: 'linear' });
-      depois(acerto, () => {
-        estouro(cx, cy, ['✨', '💖', '💕', '✨'], 22, Math.min(W, Ht) * 0.45);
-        for (let i = 0; i < 12; i++) {
-          const x = cx + rnd(-W * 0.35, W * 0.35);
-          spawn(pick(['💕', '💗', '💓']), rnd(22, 40), [
-            { transform: at(x, Ht + 40), opacity: 0 }, { opacity: 1, offset: 0.2 },
-            { transform: at(x + rnd(-60, 60), Ht * 0.15, 'scale(1.2)'), opacity: 0 },
-          ], { duration: rnd(1800, 2400), delay: rnd(200, 900) });
-        }
-      });
-      break;
-    }
-
-    // Rock!: a guitarra entra, toca uns acordes e é espatifada no chão.
-    case 'rock': {
-      const dur = 3600;
-      const g = bigSize * 1.05;
-      const chao = { x: cx - 20, y: cy + Ht * 0.16 };
-      spawn('🎸', g, [
-        { transform: at(-g, Ht + g * 0.2, 'rotate(-60deg)'), opacity: 1 },
-        { transform: at(cx, cy + 40, 'rotate(-25deg)'), offset: 0.2, easing: 'ease-out' },
-        { transform: at(cx, cy + 40, 'rotate(-17deg)'), offset: 0.26 },
-        { transform: at(cx, cy + 40, 'rotate(-29deg)'), offset: 0.32 },
-        { transform: at(cx, cy + 40, 'rotate(-17deg)'), offset: 0.38 },
-        { transform: at(cx, cy + 40, 'rotate(-29deg)'), offset: 0.44 },
-        { transform: at(cx + 40, cy - Ht * 0.2, 'rotate(-150deg)'), offset: 0.56, easing: 'ease-in' },
-        { transform: at(chao.x, chao.y, 'rotate(20deg) scale(1.05,.92)'), offset: 0.62 },
-        { transform: at(chao.x, chao.y, 'rotate(24deg)'), opacity: 1, offset: 0.8 },
-        { transform: at(chao.x, Ht + g, 'rotate(70deg)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      depois(dur * 0.62, () => {
-        tranco(12);
-        estouro(chao.x, chao.y, ['💥', '⭐', '✨', '🌟'], 26, Math.min(W, Ht) * 0.5);
-        spawn('💥', bigSize * 0.9, [
-          { transform: at(chao.x, chao.y, 'scale(.2)'), opacity: 0 },
-          { transform: at(chao.x, chao.y, 'scale(1.2)'), opacity: 1, offset: 0.2 },
-          { transform: at(chao.x, chao.y, 'scale(1.5)'), opacity: 0 },
-        ], { duration: 700 });
-        spawn('🤘', bigSize * 0.7, [
-          { transform: at(cx + W * 0.22, Ht * 0.3, 'scale(0) rotate(-30deg)'), opacity: 0 },
-          { transform: at(cx + W * 0.22, Ht * 0.3, 'scale(1.15) rotate(8deg)'), opacity: 1, offset: 0.25 },
-          { transform: at(cx + W * 0.22, Ht * 0.3, 'scale(1) rotate(-4deg)'), opacity: 1, offset: 0.8 },
-          { transform: at(cx + W * 0.22, Ht * 0.3, 'scale(.4)'), opacity: 0 },
-        ], { duration: 1300, delay: 150 });
-      });
-      break;
-    }
-
-    // Dancinha: globo de discoteca, luzes girando e alguém dançando no meio.
-    case 'danca': {
-      const dur = 3800;
-      poe(bloco('wk-disco'), [
-        { opacity: 0, rotate: '0deg' }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.85 }, { opacity: 0, rotate: '200deg' },
-      ], { duration: dur, easing: 'linear' });
-      const yGlobo = Math.min(Ht * 0.2, 140);
-      poe(bloco('wk-fio'), [
-        { transform: `translate(${cx}px, 0) scaleY(0)` }, { transform: `translate(${cx}px, 0) scaleY(${yGlobo})`, offset: 0.15 },
-        { transform: `translate(${cx}px, 0) scaleY(${yGlobo})`, offset: 0.85 }, { transform: `translate(${cx}px, 0) scaleY(0)` },
-      ], { duration: dur, easing: 'ease-in-out' });
-      spawn('🪩', bigSize * 0.45, [
-        { transform: at(cx, -bigSize * 0.3, 'rotate(0)') }, { transform: at(cx, yGlobo + bigSize * 0.18, 'rotate(-10deg)'), offset: 0.15 },
-        { transform: at(cx, yGlobo + bigSize * 0.18, 'rotate(10deg)'), offset: 0.5 }, { transform: at(cx, yGlobo + bigSize * 0.18, 'rotate(-10deg)'), offset: 0.85 },
-        { transform: at(cx, -bigSize * 0.3, 'rotate(0)') },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      const y = cy + Ht * 0.1;
-      const passos = [{ transform: at(cx, Ht + bigSize), opacity: 1 }, { transform: at(cx, y), offset: 0.1 }];
-      for (let i = 0; i < 8; i++) {
-        const lado = i % 2 ? -1 : 1;
-        passos.push({ transform: at(cx + lado * 50, y - 20, `rotate(${lado * 12}deg) scale(1,1.05)`), offset: 0.12 + i * 0.09 });
-        passos.push({ transform: at(cx + lado * 20, y, 'scale(1.08,.92)'), offset: 0.12 + i * 0.09 + 0.045 });
-      }
-      passos.push({ transform: at(cx, y, 'scale(1)'), opacity: 1, offset: 0.9 }, { transform: at(cx, y, 'scale(0)'), opacity: 0 });
-      spawn('🕺', bigSize, passos, { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      for (let i = 0; i < 16; i++) {
-        const x = i % 2 ? rnd(0, W * 0.3) : rnd(W * 0.7, W);
-        spawn(pick(['🎵', '🎶', '✨']), rnd(26, 48), [
-          { transform: at(x, Ht * 0.8), opacity: 0 }, { opacity: 1, offset: 0.2 },
-          { transform: at(x + rnd(-50, 50), Ht * 0.15, `rotate(${rnd(-30, 30)}deg)`), opacity: 0 },
-        ], { duration: rnd(1600, 2200), delay: 300 + rnd(0, 2000) });
-      }
-      break;
-    }
-
-    // Susto: a tela escurece, um fantasminha vem flutuando... e BU!
-    case 'bu': {
-      const dur = 3400;
-      poe(bloco('wk-escuro'), [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-      const quadros = [{ transform: at(cx + 60, cy - 30, 'scale(.15)'), opacity: 0 }];
-      for (let i = 1; i <= 6; i++) {
-        quadros.push({ transform: at(cx + (i % 2 ? -1 : 1) * (90 - i * 12), cy - 30 + (i % 2 ? -18 : 18), `scale(${0.15 + i * 0.06}) rotate(${i % 2 ? -8 : 8}deg)`), opacity: 0.85, offset: i * 0.1 });
-      }
-      quadros.push(
-        { transform: at(cx, cy, 'scale(.5)'), opacity: 0.9, offset: 0.62, easing: 'cubic-bezier(.6,0,.9,.4)' },
-        { transform: at(cx, cy, 'scale(2.6)'), opacity: 1, offset: 0.68 },
-        { transform: at(cx, cy, 'scale(2.4) rotate(-3deg)'), opacity: 1, offset: 0.84 },
-        { transform: at(cx, cy, 'scale(3.4)'), opacity: 0 },
-      );
-      spawn('👻', bigSize * 0.8, quadros, { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      depois(dur * 0.66, () => {
-        tranco(8);
-        const f = bloco('wk-clarao');
-        poe(f, [{ opacity: 0 }, { opacity: 0.8, offset: 0.1 }, { opacity: 0 }], { duration: 500 });
-        const t = bloco('wk wk-texto', 'BU!');
-        t.style.fontSize = bigSize * 0.5 + 'px';
-        poe(t, [
-          { transform: at(cx, cy + bigSize * 0.95, 'scale(0) rotate(-12deg)'), opacity: 0 },
-          { transform: at(cx, cy + bigSize * 0.95, 'scale(1.3) rotate(4deg)'), opacity: 1, offset: 0.2 },
-          { transform: at(cx, cy + bigSize * 0.95, 'scale(1) rotate(-2deg)'), opacity: 1, offset: 0.75 },
-          { transform: at(cx, cy + bigSize * 0.95, 'scale(1.2)'), opacity: 0 },
-        ], { duration: 1150 });
-      });
-      break;
-    }
-
-    // Fogos de artifício: a tela vira noite e os rojões estouram em cores.
-    case 'fogos': {
-      const dur = 3900;
-      poe(bloco('wk-noite'), [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-      const CORES = [['#ff4d6d', '#ffd1dc'], ['#ffd23f', '#fff4b8'], ['#4dd0ff', '#d4f5ff'], ['#7cff6b', '#e2ffdc'], ['#c77dff', '#f0dcff'], ['#ff9f1a', '#ffe2b8']];
-      const raio = Math.min(W, Ht) * 0.24;
-      for (let k = 0; k < 6; k++) {
-        const x = W * (0.14 + 0.72 * ((k * 0.43 + 0.08) % 1));
-        const y = Ht * rnd(0.2, 0.46);
-        const t0 = 150 + k * 520;
-        const [c1, c2] = CORES[k];
-        const r = bloco('wk-rojao');
-        r.style.background = `linear-gradient(${c2}, transparent)`;
-        poe(r, [
-          { transform: at(x + rnd(-50, 50), Ht + 30, 'scaleY(.5)'), opacity: 1 },
-          { transform: at(x, y, 'scaleY(1)'), opacity: 1, offset: 0.92 },
-          { transform: at(x, y, 'scaleY(.1)'), opacity: 0 },
-        ], { duration: 640, delay: t0, easing: 'cubic-bezier(.2,.6,.4,1)' });
-        depois(t0 + 600, () => {
-          const fl = bloco('wk-brilho');
-          fl.style.color = c2;
-          poe(fl, [{ transform: at(x, y, 'scale(1)'), opacity: 1 }, { transform: at(x, y, 'scale(14)'), opacity: 0 }], { duration: 420, easing: 'ease-out' });
-          const n = 28;
-          for (let i = 0; i < n; i++) {
-            const a = (i / n) * Math.PI * 2 + rnd(-0.06, 0.06);
-            const d = rnd(0.8, 1) * raio;
-            const p = bloco('wk-brilho');
-            p.style.color = i % 3 ? c1 : c2;
-            const dx = Math.cos(a) * d;
-            const dy = Math.sin(a) * d;
-            poe(p, [
-              { transform: at(x, y, 'scale(1.5)'), opacity: 1, easing: 'cubic-bezier(.1,.8,.3,1)' },
-              { transform: at(x + dx, y + dy, 'scale(1)'), opacity: 1, offset: 0.45, easing: 'ease-in' },
-              { transform: at(x + dx * 1.06, y + dy + 70, 'scale(.3)'), opacity: 0 },
-            ], { duration: rnd(1300, 1700), easing: 'linear' });
-          }
-        });
-      }
-      break;
-    }
-
-    // Arco-íris: o unicórnio galopa por cima e o arco vai se pintando atrás dele.
-    case 'unicornio': {
-      const dur = 3800;
-      const R = Math.min(W * 0.42, Ht * 0.58);
-      const ox = cx;
-      const oy = cy + R * 0.5;
-      const banda = Math.max(8, R * 0.075);
-      const CORES = ['#ff4d4d', '#ff9f1a', '#ffe14d', '#3ddc84', '#3d8bff', '#8b5cff'];
-      const arcos = CORES.map((c, i) => {
-        const r = R - banda * (i + 0.5);
-        return `<path d="M${ox - r} ${oy} A${r} ${r} 0 0 1 ${ox + r} ${oy}" pathLength="1" stroke="${c}" stroke-width="${banda + 0.5}"/>`;
-      }).join('');
-      const arco = bloco('wk-arco', `<svg width="${W}" height="${Ht}" viewBox="0 0 ${W} ${Ht}">${arcos}</svg>`);
-      poe(arco, [{ opacity: 1 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-      const corrida = 1500;
-      for (const pth of arco.querySelectorAll('path')) pth.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: corrida, delay: 250, fill: 'both', easing: 'linear' });
-      for (const lado of [-1, 1]) {
-        spawn('☁️', R * 0.42, [
-          { transform: at(ox + lado * (R - banda * 3), oy, 'scale(0)'), opacity: 0 },
-          { transform: at(ox + lado * (R - banda * 3), oy, 'scale(1.1)'), opacity: 1, offset: 0.1 },
-          { transform: at(ox + lado * (R - banda * 3), oy, 'scale(1)'), opacity: 1, offset: 0.82 },
-          { transform: at(ox + lado * (R - banda * 3), oy + 20, 'scale(.8)'), opacity: 0 },
-        ], { duration: dur, easing: 'linear', quadro: 'ease-out' });
-      }
-      const passos = [{ transform: at(ox - R - bigSize, oy - bigSize * 0.3, 'scaleX(-1)'), opacity: 1 }];
-      const ini = 250 / dur;
-      const fimArco = (250 + corrida) / dur;
-      for (let i = 0; i <= 12; i++) {
-        const a = Math.PI - (i / 12) * Math.PI;
-        const tang = Math.atan2(Math.cos(a), Math.sin(a)) * 0.5;
-        passos.push({ transform: at(ox + Math.cos(a) * R, oy - Math.sin(a) * R - bigSize * 0.3, `rotate(${tang}rad) scaleX(-1) translateY(${i % 2 ? -10 : 0}px)`), offset: ini + (fimArco - ini) * (i / 12) });
-      }
-      passos.push({ transform: at(ox + R + bigSize * 0.6, oy - bigSize * 0.9, 'rotate(-0.3rad) scaleX(-1)'), offset: Math.min(0.62, fimArco + 0.1) });
-      passos.push({ transform: at(W + bigSize * 1.5, oy - bigSize * 1.6, 'rotate(-0.5rad) scaleX(-1)'), opacity: 1 });
-      spawn('🦄', bigSize * 0.62, passos, { duration: dur, easing: 'linear' });
-      for (let i = 0; i < 22; i++) {
-        const f = rnd(0.05, 0.98);
-        const a = Math.PI - f * Math.PI;
-        const x = ox + Math.cos(a) * (R - banda * 3);
-        const y = oy - Math.sin(a) * (R - banda * 3);
-        spawn(pick(['✨', '🌟', '💖', '⭐']), rnd(18, 36), [
-          { transform: at(x, y, 'scale(0)'), opacity: 0 }, { transform: at(x, y, 'scale(1.2)'), opacity: 1, offset: 0.2 },
-          { transform: at(x + rnd(-40, 40), y + rnd(60, 160), `rotate(${rnd(-90, 90)}deg) scale(.6)`), opacity: 0 },
-        ], { duration: rnd(1100, 1600), delay: 250 + f * corrida + rnd(0, 150) });
-      }
-      break;
-    }
-
-    // Chuva de grana: carinha rica no meio e dinheiro caindo balançando.
-    case 'dinheiro': {
-      spawn('🤑', bigSize, [
-        { transform: at(cx, cy, 'scale(0) rotate(-25deg)'), opacity: 0 },
-        { transform: at(cx, cy, 'scale(1.2) rotate(8deg)'), opacity: 1, offset: 0.14 },
-        { transform: at(cx, cy, 'scale(1) rotate(-6deg)'), offset: 0.26 },
-        { transform: at(cx, cy, 'scale(1.06) rotate(6deg)'), offset: 0.42 },
-        { transform: at(cx, cy, 'scale(1) rotate(-6deg)'), offset: 0.58 },
-        { transform: at(cx, cy, 'scale(1.06) rotate(4deg)'), opacity: 1, offset: 0.78 },
-        { transform: at(cx, cy, 'scale(1.6)'), opacity: 0 },
-      ], { duration: 3300, easing: 'linear', quadro: 'ease-in-out' });
-      depois(280, () => estouro(cx, cy, ['🪙', '✨', '💵', '🪙'], 18, Math.min(W, Ht) * 0.48));
-      for (let i = 0; i < 44; i++) {
-        const x = rnd(0, W);
-        const lado = Math.random() < 0.5 ? -1 : 1;
-        const g = rnd(20, 60);
-        spawn(pick(['💵', '💵', '💸', '💰', '🪙']), rnd(26, 52), [
-          { transform: at(x, -70, 'rotate(0)'), opacity: 0 },
-          { transform: at(x + lado * g, Ht * 0.25, `rotate(${lado * 25}deg)`), opacity: 1, offset: 0.25 },
-          { transform: at(x - lado * g, Ht * 0.5, `rotate(${-lado * 25}deg)`), offset: 0.5 },
-          { transform: at(x + lado * g, Ht * 0.75, `rotate(${lado * 25}deg)`), offset: 0.75 },
-          { transform: at(x, Ht + 70, 'rotate(0)'), opacity: 0.9 },
-        ], { duration: rnd(2300, 3300), delay: rnd(100, 1500), easing: 'linear', quadro: 'ease-in-out' });
-      }
-      break;
-    }
-
-    // Decolar: o foguete chega, treme esquentando os motores e sai rasgando a tela.
-    case 'foguete': {
-      const dur = 2900;
-      const tam = bigSize * 0.75;
-      const P0 = { x: -tam, y: Ht + tam };
-      const P1 = { x: cx - W * 0.06, y: cy + Ht * 0.08 };
-      const P2 = { x: W + tam * 1.2, y: -tam * 1.2 };
-      const giro = (a, b) => Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 4;
-      const r1 = giro(P0, P1);
-      const r2 = giro(P1, P2);
-      const quadros = [
-        { transform: at(P0.x, P0.y, `rotate(${r1}rad)`), opacity: 1, easing: 'cubic-bezier(.2,.7,.4,1)' },
-        { transform: at(P1.x, P1.y, `rotate(${r1}rad)`), offset: 0.32 },
-      ];
-      for (let i = 1; i <= 6; i++) quadros.push({ transform: at(P1.x + (i % 2 ? 4 : -4), P1.y + (i % 3 ? -3 : 3), `rotate(${r1 + (r2 - r1) * (i / 6)}rad)`), offset: 0.32 + i * 0.025 });
-      quadros.push({ transform: at(P1.x, P1.y, `rotate(${r2}rad)`), offset: 0.5, easing: 'cubic-bezier(.6,0,.9,.5)' });
-      quadros.push({ transform: at(P2.x, P2.y, `rotate(${r2}rad) scale(1.15)`), opacity: 1 });
-      spawn('🚀', tam, quadros, { duration: dur, easing: 'linear' });
-      depois(dur * 0.48, () => { tranco(10); onda(P1.x, P1.y, '#ffb020'); });
-      // Fumaça: nuvenzinhas ao longo do caminho, no rastro do foguete.
-      const pos = t => {
-        if (t < 0.32) { const u = 1 - (1 - t / 0.32) ** 2; return { x: P0.x + (P1.x - P0.x) * u, y: P0.y + (P1.y - P0.y) * u }; }
-        if (t < 0.5) return P1;
-        const u = ((t - 0.5) / 0.5) ** 2;
-        return { x: P1.x + (P2.x - P1.x) * u, y: P1.y + (P2.y - P1.y) * u };
-      };
-      for (let i = 0; i < 34; i++) {
-        const t = 0.06 + (i / 34) * 0.9;
-        const p = pos(t);
-        const ex = Math.cos(r2 - Math.PI / 4 + Math.PI) * tam * 0.4;
-        const ey = Math.sin(r2 - Math.PI / 4 + Math.PI) * tam * 0.4;
-        spawn(t > 0.32 && t < 0.5 ? '🔥' : '☁️', rnd(26, 50) * (t > 0.5 ? 1.4 : 1), [
-          { transform: at(p.x + ex, p.y + ey, 'scale(.3)'), opacity: 0 },
-          { opacity: 0.95, offset: 0.04 },
-          { transform: at(p.x + ex + rnd(-30, 30), p.y + ey + rnd(10, 50), `scale(${rnd(1.4, 2.2)})`), opacity: 0 },
-        ], { duration: rnd(900, 1300), delay: t * dur, easing: 'ease-out' });
-      }
-      for (let i = 0; i < 14; i++) {
-        const x = rnd(W * 0.2, W * 1.1);
-        const y = rnd(-Ht * 0.1, Ht * 0.6);
-        spawn('✦', rnd(14, 26), [
-          { transform: at(x, y), opacity: 0 }, { opacity: 1, offset: 0.2 },
-          { transform: at(x - W * 0.5, y + Ht * 0.5), opacity: 0 },
-        ], { duration: rnd(500, 800), delay: dur * 0.5 + rnd(0, dur * 0.4), easing: 'linear' });
-      }
-      break;
-    }
-
-    // Gol!: chute, a bola entra rodando, a tela treme e a torcida explode.
-    case 'gol': {
-      const tam = bigSize * 0.7;
-      const ini = { x: -tam, y: Ht * 0.92 };
-      const fim = { x: cx, y: cy - Ht * 0.06 };
-      const voo = 900;
-      const q = [];
-      for (let i = 0; i <= 8; i++) {
-        const u = i / 8;
-        const x = ini.x + (fim.x - ini.x) * u;
-        const y = ini.y + (fim.y - ini.y) * u - Math.sin(u * Math.PI) * Ht * 0.28;
-        q.push({ transform: at(x, y, `rotate(${u * 900}deg) scale(${0.55 + u * 0.45})`), opacity: 1, offset: (u * voo) / 3400 });
-      }
-      q.push({ transform: at(fim.x, fim.y, 'rotate(960deg) scale(1.25,.8)'), offset: (voo + 80) / 3400 });
-      q.push({ transform: at(fim.x, fim.y, 'rotate(990deg) scale(.9)'), offset: (voo + 260) / 3400 });
-      q.push({ transform: at(fim.x, fim.y - 10, 'rotate(1010deg) scale(.8)'), opacity: 1, offset: 0.8 });
-      q.push({ transform: at(fim.x, fim.y - 10, 'rotate(1040deg) scale(.2)'), opacity: 0 });
-      spawn('⚽', tam, q, { duration: 3400, easing: 'linear' });
-      depois(voo, () => {
-        tranco(14);
-        poe(bloco('wk-clarao'), [{ opacity: 0 }, { opacity: 0.55, offset: 0.1 }, { opacity: 0 }], { duration: 450 });
-        onda(fim.x, fim.y, '#2bd46a');
-        onda(fim.x, fim.y, '#ffe14d', 180);
-        confete(cx, Ht + 10, ['#2bd46a', '#ffe14d', '#3d8bff', '#ffffff'], 46, Ht * 0.95);
-        confete(0, Ht * 0.8, ['#2bd46a', '#ffe14d', '#ffffff'], 18, W * 0.6, 150);
-        confete(W, Ht * 0.8, ['#2bd46a', '#ffe14d', '#ffffff'], 18, W * 0.6, 150);
-        const t = bloco('wk wk-texto wk-gol', 'GOOOL!');
-        t.style.fontSize = Math.min(bigSize * 0.55, W / 5.2) + 'px';
-        const ty = fim.y + tam * 0.95;
-        poe(t, [
-          { transform: at(cx, ty, 'scale(0) rotate(-10deg)'), opacity: 0 },
-          { transform: at(cx, ty, 'scale(1.35) rotate(4deg)'), opacity: 1, offset: 0.12 },
-          { transform: at(cx, ty, 'scale(1) rotate(-3deg)'), offset: 0.25 },
-          { transform: at(cx, ty, 'scale(1.12) rotate(3deg)'), offset: 0.45 },
-          { transform: at(cx, ty, 'scale(1) rotate(-2deg)'), opacity: 1, offset: 0.8 },
-          { transform: at(cx, ty, 'scale(1.3)'), opacity: 0 },
-        ], { duration: 2400, easing: 'linear', quadro: 'ease-in-out' });
-      });
-      break;
-    }
-
-    // Lenda: holofote, raios dourados girando e a coroa descendo do céu.
-    case 'coroa': {
-      const dur = 3700;
-      poe(bloco('wk-holofote'), [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-      const raios = bloco('wk-raios');
-      const tr = Math.min(W, Ht) * 1.2;
-      raios.style.width = raios.style.height = tr + 'px';
-      poe(raios, [
-        { transform: at(cx, cy, 'rotate(0) scale(.3)'), opacity: 0 },
-        { transform: at(cx, cy, 'rotate(20deg) scale(1)'), opacity: 1, offset: 0.25 },
-        { transform: at(cx, cy, 'rotate(70deg) scale(1)'), opacity: 1, offset: 0.82 },
-        { transform: at(cx, cy, 'rotate(90deg) scale(1.2)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear' });
-      const yC = cy - bigSize * 0.12;
-      spawn('👑', bigSize * 0.95, [
-        { transform: at(cx, -bigSize, 'rotate(-20deg)'), opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' },
-        { transform: at(cx, yC, 'rotate(6deg) scale(1.1,.88)'), offset: 0.2, easing: 'ease-out' },
-        { transform: at(cx, yC - 40, 'rotate(-4deg) scale(.96,1.06)'), offset: 0.3, easing: 'ease-in' },
-        { transform: at(cx, yC, 'rotate(0) scale(1)'), offset: 0.38, easing: 'ease-in-out' },
-        { transform: at(cx, yC - 8, 'scale(1.06)'), offset: 0.6, easing: 'ease-in-out' },
-        { transform: at(cx, yC, 'scale(1)'), opacity: 1, offset: 0.82 },
-        { transform: at(cx, yC - 60, 'scale(.5)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear' });
-      depois(dur * 0.2, () => {
-        tranco(6);
-        onda(cx, yC, '#ffd23f');
-        estouro(cx, yC, ['✨', '⭐', '💎', '🌟'], 22, Math.min(W, Ht) * 0.45);
-        for (let i = 0; i < 16; i++) {
-          const x = cx + rnd(-W * 0.4, W * 0.4);
-          const y = cy + rnd(-Ht * 0.38, Ht * 0.38);
-          spawn('✨', rnd(16, 34), [
-            { transform: at(x, y, 'scale(0) rotate(0)'), opacity: 0 },
-            { transform: at(x, y, 'scale(1.2) rotate(90deg)'), opacity: 1, offset: 0.4 },
-            { transform: at(x, y, 'scale(0) rotate(180deg)'), opacity: 0 },
-          ], { duration: rnd(700, 1100), delay: rnd(100, 1900) });
-        }
-        const t = bloco('wk wk-texto wk-ouro', 'LENDA!');
-        t.style.fontSize = Math.min(bigSize * 0.42, W / 5.5) + 'px';
-        const ty = yC + bigSize * 0.75;
-        poe(t, [
-          { transform: at(cx, ty, 'scale(0)'), opacity: 0 },
-          { transform: at(cx, ty, 'scale(1.25)'), opacity: 1, offset: 0.15 },
-          { transform: at(cx, ty, 'scale(1)'), opacity: 1, offset: 0.8 },
-          { transform: at(cx, ty, 'scale(1.2)'), opacity: 0 },
-        ], { duration: dur * 0.7, easing: 'linear', quadro: 'ease-out' });
-      });
-      break;
-    }
-    // ---- Inspirados nos clássicos (arte e animação próprias) ----
-    // Ideia!: a lâmpada desce pendurada no fio, falha, pisca e acende com tudo.
-    case 'ideia': {
-      const dur = 3400;
-      const yL = cy - bigSize * 0.1;
-      const fio = bloco('wk-fio');
-      poe(fio, [
-        { transform: `translate(${cx}px, 0) scaleY(0)`, opacity: 1 },
-        { transform: `translate(${cx}px, 0) scaleY(1)`, offset: 0.16 },
-        { transform: `translate(${cx}px, 0) scaleY(1)`, opacity: 1, offset: 0.88 },
-        { transform: `translate(${cx}px, 0) scaleY(0)`, opacity: 0 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-out' });
-      fio.style.height = (yL - bigSize * 0.42) + 'px';
-      const lamp = spawn('💡', bigSize * 0.8, [
-        { transform: at(cx, -bigSize, 'rotate(0)'), opacity: 1, filter: 'grayscale(1) brightness(.6)' },
-        { transform: at(cx, yL, 'rotate(8deg)'), offset: 0.16, filter: 'grayscale(1) brightness(.6)' },
-        { transform: at(cx, yL, 'rotate(-6deg)'), offset: 0.24, filter: 'grayscale(1) brightness(.6)' },
-        { transform: at(cx, yL, 'rotate(3deg)'), offset: 0.3, filter: 'grayscale(0) brightness(1.4)' },
-        { transform: at(cx, yL, 'rotate(0)'), offset: 0.33, filter: 'grayscale(1) brightness(.6)' },
-        { transform: at(cx, yL, 'rotate(0)'), offset: 0.37, filter: 'grayscale(0) brightness(1.4)' },
-        { transform: at(cx, yL, 'rotate(0)'), offset: 0.4, filter: 'grayscale(1) brightness(.6)' },
-        { transform: at(cx, yL, 'rotate(0) scale(1.15)'), offset: 0.46, filter: 'grayscale(0) brightness(1.25) drop-shadow(0 0 40px #ffe066)' },
-        { transform: at(cx, yL, 'rotate(0) scale(1)'), opacity: 1, offset: 0.88, filter: 'grayscale(0) brightness(1.15) drop-shadow(0 0 30px #ffe066)' },
-        { transform: at(cx, -bigSize, 'rotate(0)'), opacity: 0, filter: 'grayscale(0) brightness(1)' },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      lamp.style.transformOrigin = '50% 0';
-      depois(dur * 0.46, () => {
-        luz('#ffd84d', dur * 0.5);
-        onda(cx, yL, '#ffe066');
-        const raios = bloco('wk-raios');
-        const tr = Math.min(W, Ht) * 1.1;
-        raios.style.width = raios.style.height = tr + 'px';
-        poe(raios, [
-          { transform: at(cx, yL, 'rotate(0) scale(.2)'), opacity: 0 },
-          { transform: at(cx, yL, 'rotate(15deg) scale(1)'), opacity: 1, offset: 0.2 },
-          { transform: at(cx, yL, 'rotate(45deg) scale(1.1)'), opacity: 0 },
-        ], { duration: dur * 0.54, easing: 'ease-out' });
-        estouro(cx, yL, ['✨', '⭐', '💫'], 14, Math.min(W, Ht) * 0.4);
-        const t = bloco('wk wk-texto wk-ouro', 'IDEIA!');
-        t.style.fontSize = Math.min(bigSize * 0.36, W / 6) + 'px';
-        const ty = yL + bigSize * 0.7;
-        poe(t, [
-          { transform: at(cx, ty, 'scale(0)'), opacity: 0 },
-          { transform: at(cx, ty, 'scale(1.2)'), opacity: 1, offset: 0.2 },
-          { transform: at(cx, ty, 'scale(1)'), opacity: 1, offset: 0.8 },
-          { transform: at(cx, ty, 'scale(1.1)'), opacity: 0 },
-        ], { duration: dur * 0.5, easing: 'linear', quadro: 'ease-out' });
-      });
-      break;
-    }
-
-    // Abdução: o disco voador chega, liga o feixe, puxa uma vaquinha e vai embora rapidinho.
-    case 'ovni': {
-      const dur = 4000;
-      const tam = bigSize * 0.75;
-      const yU = Ht * 0.24;
-      spawn('🛸', tam, [
-        { transform: at(-tam, yU - 80, 'rotate(-14deg)'), opacity: 1, easing: 'cubic-bezier(.2,.7,.3,1)' },
-        { transform: at(cx, yU, 'rotate(4deg)'), offset: 0.22, easing: 'ease-in-out' },
-        { transform: at(cx - 10, yU - 8, 'rotate(-3deg)'), offset: 0.4, easing: 'ease-in-out' },
-        { transform: at(cx + 10, yU + 6, 'rotate(3deg)'), offset: 0.58, easing: 'ease-in-out' },
-        { transform: at(cx, yU, 'rotate(0)'), offset: 0.74, easing: 'cubic-bezier(.7,0,1,.6)' },
-        { transform: at(W + tam * 2, yU - Ht * 0.3, 'rotate(-18deg) scale(.6)'), opacity: 1 },
-      ], { duration: dur, easing: 'linear' });
-      const feixe = bloco('wk-feixe');
-      feixe.style.width = tam * 1.5 + 'px';
-      feixe.style.height = (Ht - yU) + 'px';
-      poe(feixe, [
-        { transform: `translate(${cx - tam * 0.75}px, ${yU + tam * 0.2}px) scaleY(0)`, opacity: 0 },
-        { transform: `translate(${cx - tam * 0.75}px, ${yU + tam * 0.2}px) scaleY(0)`, opacity: 0, offset: 0.22 },
-        { transform: `translate(${cx - tam * 0.75}px, ${yU + tam * 0.2}px) scaleY(1)`, opacity: 1, offset: 0.3 },
-        { transform: `translate(${cx - tam * 0.75}px, ${yU + tam * 0.2}px) scaleY(1)`, opacity: 1, offset: 0.7 },
-        { transform: `translate(${cx - tam * 0.75}px, ${yU + tam * 0.2}px) scaleY(0)`, opacity: 0, offset: 0.76 },
-        { transform: `translate(${cx - tam * 0.75}px, ${yU + tam * 0.2}px) scaleY(0)`, opacity: 0 },
-      ], { duration: dur, easing: 'linear' });
-      const yV = Ht - bigSize * 0.35;
-      spawn('🐄', bigSize * 0.5, [
-        { transform: at(cx, yV, 'rotate(0)'), opacity: 0 },
-        { transform: at(cx, yV, 'rotate(0)'), opacity: 1, offset: 0.12 },
-        { transform: at(cx, yV, 'rotate(0)'), offset: 0.3 },
-        { transform: at(cx, yV - 30, 'rotate(-20deg)'), offset: 0.38 },
-        { transform: at(cx, (yV + yU) / 2, 'rotate(160deg) scale(.8)'), offset: 0.55 },
-        { transform: at(cx, yU + tam * 0.25, 'rotate(340deg) scale(.25)'), opacity: 1, offset: 0.7 },
-        { transform: at(cx, yU, 'scale(0)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      for (let i = 0; i < 18; i++) {
-        const x = cx + rnd(-tam * 0.6, tam * 0.6);
-        spawn('✦', rnd(12, 24), [
-          { transform: at(x, yV + 20), opacity: 0 }, { opacity: 1, offset: 0.3 },
-          { transform: at(x + rnd(-20, 20), yU + tam * 0.3), opacity: 0 },
-        ], { duration: rnd(800, 1200), delay: dur * 0.3 + rnd(0, dur * 0.35), easing: 'ease-in' });
-      }
-      depois(dur * 0.74, () => onda(cx, yU, '#7dffb0'));
-      break;
-    }
-
-    // Sorvete caiu: a casquinha escorrega da mão, faz "splat" e a carinha chora em cascata.
-    case 'sorvete': {
-      const dur = 3800;
-      const yC = cy - bigSize * 0.2;
-      const chao = Ht * 0.8;
-      spawn('🍦', bigSize * 0.7, [
-        { transform: at(cx, yC, 'rotate(0) scale(0)'), opacity: 0 },
-        { transform: at(cx, yC, 'rotate(0) scale(1)'), opacity: 1, offset: 0.1 },
-        { transform: at(cx, yC, 'rotate(-12deg)'), offset: 0.2 },
-        { transform: at(cx, yC, 'rotate(12deg)'), offset: 0.26 },
-        { transform: at(cx + 20, yC + 10, 'rotate(40deg)'), offset: 0.3, easing: 'cubic-bezier(.5,0,1,.6)' },
-        { transform: at(cx + 60, chao, 'rotate(170deg) scale(1,.8)'), opacity: 1, offset: 0.42 },
-        { transform: at(cx + 60, chao, 'rotate(180deg) scale(1.2,.5)'), opacity: 0 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in' });
-      depois(dur * 0.42, () => {
-        tranco(5);
-        estouro(cx + 60, chao, ['🍨', '💧', '🤍', '🩷'], 12, Math.min(W, Ht) * 0.25);
-        const poca = bloco('wk-poca');
-        poca.style.width = bigSize * 1.1 + 'px';
-        poca.style.height = bigSize * 0.28 + 'px';
-        poe(poca, [
-          { transform: at(cx + 60, chao + 10, 'scale(.2)'), opacity: 0 },
-          { transform: at(cx + 60, chao + 10, 'scale(1)'), opacity: 1, offset: 0.15 },
-          { transform: at(cx + 60, chao + 10, 'scale(1.05)'), opacity: 1, offset: 0.85 },
-          { transform: at(cx + 60, chao + 10, 'scale(1.1)'), opacity: 0 },
-        ], { duration: dur * 0.58, easing: 'ease-out' });
-        spawn('😭', bigSize * 0.75, [
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(0)'), opacity: 0 },
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(1.1)'), opacity: 1, offset: 0.15 },
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(1,.95)'), offset: 0.3 },
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(1.03,1)'), offset: 0.45 },
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(1,.95)'), offset: 0.6 },
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(1)'), opacity: 1, offset: 0.85 },
-          { transform: at(cx - bigSize * 0.2, yC, 'scale(.3)'), opacity: 0 },
-        ], { duration: dur * 0.58, easing: 'linear', quadro: 'ease-in-out' });
-        for (let i = 0; i < 26; i++) {
-          const lado = i % 2 ? 1 : -1;
-          const x0 = cx - bigSize * 0.2 + lado * bigSize * 0.2;
-          spawn('💧', rnd(20, 34), [
-            { transform: at(x0, yC, 'scale(.4)'), opacity: 0, easing: 'cubic-bezier(.2,.6,.4,1)' },
-            { transform: at(x0 + lado * rnd(60, 160), yC - rnd(20, 70), 'scale(1)'), opacity: 1, offset: 0.35, easing: 'cubic-bezier(.5,0,1,.5)' },
-            { transform: at(x0 + lado * rnd(160, 300), Ht + 40, 'scale(1)'), opacity: 0.8 },
-          ], { duration: rnd(900, 1300), delay: 150 + i * 70, easing: 'linear' });
-        }
-      });
-      break;
-    }
-
-    // Forró do porquinho: o porquinho dança de um lado para o outro com a sanfona; notinhas voando.
-    case 'porquinho': {
-      const dur = 3900;
-      const yP = cy + bigSize * 0.05;
-      const q = [
-        { transform: at(cx, Ht + bigSize, 'rotate(0)'), opacity: 1, offset: 0, easing: 'ease-out' },
-        { transform: at(cx, yP, 'rotate(0)'), offset: 0.12 },
-      ];
-      const passos = 8;
-      for (let i = 0; i < passos; i++) {
-        const lado = i % 2 ? 1 : -1;
-        q.push({ transform: at(cx + lado * W * 0.12, yP - 50, `rotate(${lado * 14}deg) scale(.95,1.06)`), offset: 0.12 + (i + 0.5) * 0.09, easing: 'ease-in' });
-        q.push({ transform: at(cx + lado * W * 0.08, yP, `rotate(${lado * 6}deg) scale(1.08,.92)`), offset: 0.12 + (i + 1) * 0.09, easing: 'ease-out' });
-      }
-      q.push({ transform: at(cx, Ht + bigSize, 'rotate(0)'), opacity: 1, offset: 1 });
-      spawn('🐷', bigSize * 0.85, q, { duration: dur, easing: 'linear' });
-      spawn('🪗', bigSize * 0.42, [
-        { transform: at(cx + bigSize * 0.45, Ht + bigSize, 'scale(1,1)'), opacity: 1 },
-        ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ transform: at(cx + bigSize * 0.45, yP + bigSize * 0.15, `scale(${i % 2 ? 1.25 : 0.8},1)`), offset: 0.12 + i * 0.09 })),
-        { transform: at(cx + bigSize * 0.45, Ht + bigSize, 'scale(1,1)'), opacity: 1 },
-      ], { duration: dur, easing: 'ease-in-out' });
-      for (let i = 0; i < 22; i++) {
-        const x = cx + rnd(-W * 0.3, W * 0.3);
-        spawn(pick(['🎵', '🎶', '🎵', '⭐', '🌽']), rnd(26, 48), [
-          { transform: at(x, yP + 40, 'scale(.3) rotate(0)'), opacity: 0 }, { opacity: 1, offset: 0.2 },
-          { transform: at(x + rnd(-80, 80), yP - Ht * 0.45, `scale(1) rotate(${rnd(-40, 40)}deg)`), opacity: 0 },
-        ], { duration: rnd(1300, 1900), delay: 400 + rnd(0, dur * 0.6), easing: 'ease-out' });
-      }
-      break;
-    }
-
-    // Careta: alguém espia pela beirada da tela, mostra a língua, balança e se esconde.
-    case 'careta': {
-      const dur = 3300;
-      const tam = bigSize * 1.05;
-      const x0 = W + tam * 0.6;
-      const x1 = W - tam * 0.38;
-      const y = cy + Ht * 0.05;
-      const cara = spawn('😜', tam, [
-        { transform: at(x0, y, 'rotate(-30deg)'), opacity: 1 },
-        { transform: at(x1, y, 'rotate(-18deg)'), offset: 0.18 },
-        { transform: at(x1 - 10, y, 'rotate(-26deg)'), offset: 0.3 },
-        { transform: at(x1 - 40, y, 'rotate(-6deg) scale(1.06)'), offset: 0.42 },
-        { transform: at(x1 - 40, y, 'rotate(-16deg) scale(1.06)'), offset: 0.5 },
-        { transform: at(x1 - 40, y, 'rotate(2deg) scale(1.06)'), offset: 0.58 },
-        { transform: at(x1 - 40, y, 'rotate(-12deg) scale(1.06)'), offset: 0.66 },
-        { transform: at(x1, y, 'rotate(-20deg)'), opacity: 1, offset: 0.8 },
-        { transform: at(x0, y, 'rotate(-30deg)'), opacity: 1 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      depois(dur * 0.36, () => { cara.textContent = '😛'; });
-      depois(dur * 0.74, () => { cara.textContent = '😜'; });
-      for (let i = 0; i < 8; i++) {
-        spawn(pick(['💦', '💨', '✨']), rnd(20, 34), [
-          { transform: at(x1 - tam * 0.5, y + tam * 0.1), opacity: 0 }, { opacity: 1, offset: 0.2 },
-          { transform: at(x1 - tam * 0.5 - rnd(80, 220), y + rnd(-90, 90)), opacity: 0 },
-        ], { duration: rnd(500, 800), delay: dur * 0.4 + i * 110, easing: 'ease-out' });
-      }
-      break;
-    }
-
-    // Balada: luzes de boate piscando, o DJ manda ver e o bonequinho dança no ritmo.
-    case 'balada': {
-      const dur = 3800;
-      const bpm = 128;
-      const tempo = 60000 / bpm;
-      poe(bloco('wk-noite'), [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-      const cores = ['#ff3df0', '#3dd5ff', '#7dff3d', '#ffe23d', '#ff7a3d'];
-      for (let i = 0; i * tempo < dur - 400; i++) {
-        depois(200 + i * tempo, () => {
-          const f = bloco('wk-strobo');
-          f.style.setProperty('--cor', cores[i % cores.length]);
-          f.style.setProperty('--x', rnd(20, 80) + '%');
-          poe(f, [{ opacity: 0.85 }, { opacity: 0 }], { duration: tempo * 0.9, easing: 'ease-out' });
-        });
-      }
-      const yD = cy + bigSize * 0.1;
-      const q = [{ transform: at(cx, yD, 'scale(0)'), opacity: 0 }];
-      const n = Math.floor((dur - 600) / tempo);
-      for (let i = 0; i < n; i++) {
-        const o = (300 + i * tempo) / dur;
-        q.push({ transform: at(cx + (i % 4 < 2 ? -30 : 30), yD - 40, `rotate(${i % 2 ? 12 : -12}deg) scale(${i % 2 ? 1 : -1},1)`), opacity: 1, offset: o });
-        q.push({ transform: at(cx, yD, `rotate(0) scale(${i % 2 ? 1.05 : -1.05},.95)`), opacity: 1, offset: o + (tempo / dur) * 0.5 });
-      }
-      q.push({ transform: at(cx, yD, 'scale(0)'), opacity: 0 });
-      spawn('🕺', bigSize * 0.9, q, { duration: dur, easing: 'ease-out' });
-      spawn('🎧', bigSize * 0.35, [
-        { transform: at(cx - bigSize * 0.75, yD - bigSize * 0.5, 'scale(0)'), opacity: 0 },
-        { transform: at(cx - bigSize * 0.75, yD - bigSize * 0.5, 'scale(1) rotate(-10deg)'), opacity: 1, offset: 0.15 },
-        { transform: at(cx - bigSize * 0.75, yD - bigSize * 0.55, 'rotate(10deg)'), offset: 0.5 },
-        { transform: at(cx - bigSize * 0.75, yD - bigSize * 0.5, 'rotate(-10deg)'), opacity: 1, offset: 0.85 },
-        { transform: at(cx - bigSize * 0.75, yD - bigSize * 0.5, 'scale(0)'), opacity: 0 },
-      ], { duration: dur, easing: 'ease-in-out' });
-      for (let i = 0; i < 6; i++) depois(300 + i * tempo * 2, () => tranco(3));
-      break;
-    }
-
-    // Sapo guloso: a mosca zumbe pela tela, o sapo acompanha com os olhos, a língua estica e... nhac!
-    case 'mosca': {
-      const dur = 4000;
-      const yS = Ht - bigSize * 0.45;
-      const tam = bigSize * 0.85;
-      const sapo = spawn('🐸', tam, [
-        { transform: at(cx, Ht + tam, 'scale(1)'), opacity: 1, easing: 'ease-out' },
-        { transform: at(cx, yS, 'scale(1)'), offset: 0.12 },
-        { transform: at(cx, yS, 'rotate(-8deg)'), offset: 0.3 },
-        { transform: at(cx, yS, 'rotate(8deg)'), offset: 0.45 },
-        { transform: at(cx, yS - 20, 'scale(1.06,.94) rotate(0)'), offset: 0.58 },
-        { transform: at(cx, yS, 'scale(1.2,.85)'), offset: 0.66 },
-        { transform: at(cx, yS, 'scale(1)'), offset: 0.72 },
-        { transform: at(cx, yS - 10, 'scale(1.12,.92)'), offset: 0.8 },
-        { transform: at(cx, yS, 'scale(1)'), opacity: 1, offset: 0.9 },
-        { transform: at(cx, Ht + tam, 'scale(1)'), opacity: 1 },
-      ], { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      // Caminho em zigue-zague da mosca até o ponto onde é pega.
-      const alvo = { x: cx + W * 0.16, y: yS - Ht * 0.42 };
-      const mq = [];
-      const pontos = 9;
-      for (let i = 0; i <= pontos; i++) {
-        const t = i / pontos;
-        const x = i === pontos ? alvo.x : rnd(W * 0.1, W * 0.9);
-        const y = i === pontos ? alvo.y : rnd(Ht * 0.08, Ht * 0.55);
-        mq.push({ transform: at(x, y, `rotate(${rnd(-30, 30)}deg) scale(${i % 2 ? -1 : 1},1)`), opacity: 1, offset: t * 0.58 });
-      }
-      mq[0].opacity = 0;
-      mq.push({ transform: at(alvo.x, alvo.y), opacity: 1, offset: 0.6 });
-      mq.push({ transform: at(cx, yS - tam * 0.15, 'scale(.4)'), opacity: 0, offset: 0.66 });
-      mq.push({ transform: at(cx, yS, 'scale(0)'), opacity: 0 });
-      spawn('🪰', bigSize * 0.22, mq, { duration: dur, easing: 'linear', quadro: 'ease-in-out' });
-      // Língua: uma faixa rosa que estica da boca até a mosca e volta.
-      const lingua = bloco('wk-lingua');
-      const dx = alvo.x - cx, dy = alvo.y - (yS - tam * 0.15);
-      const comp = Math.hypot(dx, dy);
-      lingua.style.width = comp + 'px';
-      const ang = Math.atan2(dy, dx);
-      const base = `translate(${cx}px, ${yS - tam * 0.15}px) rotate(${ang}rad)`;
-      poe(lingua, [
-        { transform: base + ' scaleX(0)', opacity: 0 },
-        { transform: base + ' scaleX(0)', opacity: 1, offset: 0.57 },
-        { transform: base + ' scaleX(1)', opacity: 1, offset: 0.6 },
-        { transform: base + ' scaleX(0)', opacity: 1, offset: 0.66 },
-        { transform: base + ' scaleX(0)', opacity: 0 },
-      ], { duration: dur, easing: 'linear' });
-      depois(dur * 0.66, () => { tranco(4); sapo.textContent = '😋'; });
-      depois(dur * 0.78, () => {
-        sapo.textContent = '🐸';
-        const t = bloco('wk wk-texto wk-verde', 'NHAC!');
-        t.style.fontSize = Math.min(bigSize * 0.3, W / 7) + 'px';
-        poe(t, [
-          { transform: at(cx + tam * 0.6, yS - tam * 0.7, 'scale(0) rotate(-10deg)'), opacity: 0 },
-          { transform: at(cx + tam * 0.6, yS - tam * 0.7, 'scale(1.2) rotate(-6deg)'), opacity: 1, offset: 0.25 },
-          { transform: at(cx + tam * 0.6, yS - tam * 0.8, 'scale(1) rotate(-6deg)'), opacity: 0 },
-        ], { duration: 900, easing: 'ease-out' });
-      });
-      break;
-    }
-
-    default:
   }
+  return v;
 }
-const rotate2 = (ang, delta) => `rotate(${ang + delta}rad)`;
-
+function telaWink(caixa) {
+  const cv = document.createElement('canvas');
+  cv.width = 1600; cv.height = 896;
+  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+  if (!gl) return null;
+  const parte = (tipo, txt) => { const x = gl.createShader(tipo); gl.shaderSource(x, txt); gl.compileShader(x); return x; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, parte(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
+  gl.attachShader(pr, parte(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 v;uniform sampler2D t;void main(){
+    float y=clamp(v.y,.0012,.9988)*.5;float a=clamp((texture2D(t,vec2(v.x,y+.5)).g-.012)/.976,0.,1.);
+    gl_FragColor=vec4(min(texture2D(t,vec2(v.x,y)).rgb,vec3(a)),a);}`));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const lugar = gl.getAttribLocation(pr, 'p');
+  gl.enableVertexAttribArray(lugar);
+  gl.vertexAttribPointer(lugar, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, x] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
+  caixa.append(cv);
+  return {
+    desenha(v) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
+    fecha() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+  };
+}
+async function playWink(key, tk) {
+  if (winkProprio(key)) return playWinkProprio(key.slice(2), tk);
+  if (!WINKS[key]) return;
+  // A caixa entra na camada na hora (a camada de tela inteira do app só "acaba" quando ela sai).
+  const caixa = document.createElement('div');
+  caixa.className = 'wk3d';
+  $('#winkLayer').append(caixa);
+  let tela;
+  let acabou = false;
+  const fim = () => {
+    if (acabou) return;
+    acabou = true;
+    caixa.classList.add('sai');
+    setTimeout(() => { tela?.fecha(); caixa.remove(); }, 260);
+  };
+  let comecou = false;
+  const comeca = () => { if (!comecou) { comecou = true; caixa.classList.add('on'); Sound.wink(key); } };
+  // Sem vídeo ou sem placa de vídeo: aparece a miniatura 3D parada (ou o emoji), com o som.
+  const parado = () => {
+    if (comecou || acabou) return;
+    caixa.querySelector('canvas')?.remove();
+    tela?.fecha();
+    tela = null;
+    const i = new Image();
+    i.className = 'wk-parado';
+    i.onerror = () => { const e = document.createElement('span'); e.className = 'wk-parado'; e.textContent = WINKS[key].e; i.replaceWith(e); };
+    i.src = arqWink(key, 'webp');
+    caixa.append(i);
+    comeca();
+    setTimeout(fim, 2600);
+  };
+  const v = document.createElement('video');
+  v.muted = v.playsInline = true;
+  v.preload = 'auto';
+  try {
+    // Internet lenta: não deixa a pessoa esperando; aparece a miniatura (e o vídeo fica pronto para a próxima).
+    v.src = await Promise.race([baixaWink(key), new Promise((_, erro) => setTimeout(() => erro(new Error('demorou')), 5000))]);
+    tela = telaWink(caixa);
+    if (!tela) throw new Error('sem WebGL');
+    const quadro = () => {
+      if (acabou || !tela) return;
+      tela.desenha(v);
+      comeca();
+      prox();
+    };
+    const prox = () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(quadro) : requestAnimationFrame(() => (v.readyState >= 2 && v.currentTime > 0 ? quadro() : prox())));
+    v.onended = fim;
+    setTimeout(fim, 7500); // segurança
+    prox();
+    await v.play();
+    setTimeout(parado, 2000); // nada desenhado até aqui (página escondida, vídeo travado)
+  } catch { parado(); }
+}
 /* =========================================================== TASKBAR */
 function renderTaskbar() {
   const box = $('#tbConvs');
@@ -4449,11 +3536,14 @@ function closePeer(p) {
   Call.analysers.delete(p.info.peerId);
 }
 
+// Mesmo "fluxo" para voz+câmera e para tela+som da tela: o navegador de quem recebe mantém som e imagem juntos.
+const FLUXOS = {};
+const fluxoDe = r => { const k = r === 'mic' || r === 'cam' ? 'pessoa' : 'tela'; return (FLUXOS[k] ||= new MediaStream()); };
 function addPeer(info, initiator) {
   const existing = Call.peers.get(info.peerId);
   if (existing) { existing.info = { ...existing.info, ...info }; return existing; }
   const pc = new RTCPeerConnection({ iceServers: Call.ice, iceTransportPolicy: usarRelay(Call.relay, Call.ice) ? 'relay' : 'all' });
-  const peer = { info, pc, polite: String(Call.selfId) < String(info.peerId), makingOffer: false, ignoreOffer: false, tracks: {}, audio: {} };
+  const peer = { info, pc, polite: String(Call.selfId) < String(info.peerId), makingOffer: false, ignoreOffer: false, tracks: {}, audio: {}, degrau: 0, aperto: 0, folga: 0 };
   Call.peers.set(info.peerId, peer);
   const to = info.peerId;
   pc.onicecandidate = e => { if (e.candidate) send({ t: 'rtc', to, data: { candidate: e.candidate } }); };
@@ -4480,33 +3570,67 @@ function addPeer(info, initiator) {
   };
   if (initiator) {
     for (const r of ROLES) {
-      const tr = pc.addTransceiver(r === 'mic' || r === 'screenAudio' ? 'audio' : 'video', { direction: 'sendrecv' });
+      const tr = pc.addTransceiver(r === 'mic' || r === 'screenAudio' ? 'audio' : 'video', { direction: 'sendrecv', streams: [fluxoDe(r)] });
       if (Call.local[r]) tr.sender.replaceTrack(Call.local[r]);
     }
     preferirCodecs(pc);
   }
   return peer;
 }
-// Câmera: o VP9 dá imagem mais limpa que o VP8 com a mesma internet. H.264 e VP8 ficam de reserva
-// (vale o primeiro que os dois lados tiverem). A tela continua no padrão do navegador.
+/* Qual codec usar (medido em 1080p, mesma internet):
+   - tela de texto/programas: AV1 gasta 10x menos internet e 4x menos processador que o VP8 (que era o padrão);
+   - jogo/vídeo a 60 fps: H.264 na placa de vídeo mantém 1080p60 com meio núcleo; o VP8 caía para 480x270;
+   - câmera: VP9 (mais limpo); com muita gente ou processador no limite, H.264 na placa de vídeo.
+   Quem envia escolhe entre os codecs combinados com o outro lado, sem refazer a conexão. */
+const nomeCodec = c => {
+  const m = c.mimeType.toLowerCase().replace('video/', '');
+  return m === 'vp9' && /profile-id=[^0]/.test(c.sdpFmtpLine || '') ? 'vp9x' : m;
+};
+const ORDEM_COMBINADA = { cam: ['vp9', 'h264', 'vp8', 'av1'], screen: ['h264', 'vp9', 'av1', 'vp8'] };
 function preferirCodecs(pc) {
-  try {
-    const tr = pc.getTransceivers()[ROLES.indexOf('cam')];
-    const caps = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
-    if (!tr?.setCodecPreferences || !caps?.length) return;
-    const peso = c => {
-      const m = c.mimeType.toLowerCase();
-      if (m === 'video/vp9') return /profile-id=[^0]/.test(c.sdpFmtpLine || '') ? 1 : 0;
-      return m === 'video/h264' ? 2 : m === 'video/vp8' ? 3 : m === 'video/av1' ? 4 : 5;
-    };
-    tr.setCodecPreferences(caps.map((c, i) => [c, i]).sort((a, b) => peso(a[0]) - peso(b[0]) || a[1] - b[1]).map(x => x[0]));
-  } catch { /* navegador sem suporte: fica o padrão */ }
+  const caps = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+  if (!caps?.length) return;
+  for (const role of ['cam', 'screen']) {
+    try {
+      const peso = c => (ORDEM_COMBINADA[role].indexOf(nomeCodec(c)) + 20) % 20 || 0;
+      pc.getTransceivers()[ROLES.indexOf(role)]?.setCodecPreferences?.(caps.map((c, i) => [c, i]).sort((a, b) => peso(a[0]) - peso(b[0]) || a[1] - b[1]).map(x => x[0]));
+    } catch { /* navegador sem suporte: fica o padrão */ }
+  }
 }
+// A placa de vídeo codifica isto sozinha? Devolve o codec que ela sabe (o H.264 tem variantes, e nem todas vão
+// para a placa: no Windows a "42e01f", a mais comum, fica no processador). Perguntado uma vez por tamanho.
+const naPlaca = new Map();
+const perfilH264 = c => /profile-level-id=(\w+)/i.exec(c.sdpFmtpLine || '')?.[1]?.toLowerCase() || '';
+function placaCodifica(codec, h, fps) {
+  const k = `${codec}${h}${fps}`;
+  if (!naPlaca.has(k)) {
+    naPlaca.set(k, null);
+    const nota = c => ['64', '4d', '42'].indexOf(perfilH264(c).slice(0, 2)); // o perfil "high" dá mais qualidade na mesma internet
+    const lista = (RTCRtpSender.getCapabilities?.('video')?.codecs || []).filter(c => nomeCodec(c) === codec && !/packetization-mode=0/.test(c.sdpFmtpLine || '')).sort((a, b) => nota(a) - nota(b));
+    (async () => {
+      for (const c of lista) {
+        const r = await navigator.mediaCapabilities.encodingInfo({ type: 'webrtc', video: { contentType: c.mimeType + (c.sdpFmtpLine ? ';' + c.sdpFmtpLine : ''), width: Math.round(h * 16 / 9), height: h, bitrate: 6e6, framerate: fps } });
+        if (r.supported && r.powerEfficient) { naPlaca.set(k, c); aplicarQualidade(); return; }
+      }
+    })().catch(() => {});
+  }
+  return naPlaca.get(k);
+}
+function ordemCodecs(role, fps, h, peer) {
+  const h264 = placaCodifica('h264', h, fps);
+  if (role === 'cam') return h264 && (Call.peers.size > 2 || peer.cpuCheia) ? ['h264', 'vp9', 'vp8'] : ORDEM_COMBINADA.cam;
+  if (placaCodifica('av1', h, fps)) return ['av1', 'h264', 'vp9', 'vp8'];
+  if (fps < 50 && !peer.cpuCheia) return ['av1', ...(h264 ? ['h264', 'vp9'] : ['vp9', 'h264']), 'vp8'];
+  return h264 ? ['h264', 'vp9', 'av1', 'vp8'] : ['vp9', 'h264', 'av1', 'vp8'];
+}
+// Ajusta a descrição que chega do outro lado: som da tela em estéreo com boa qualidade (o padrão é mono,
+// feito para voz) e começo rápido do vídeo.
 // O Chromium começa todo vídeo em 300 kb/s: com tão pouco ele abre a câmera em resolução baixa e leva
 // uns 30 s para chegar na qualidade escolhida (medido em rede local). Aqui pedimos um começo mais alto, e
 // a câmera já abre na resolução certa. Se a internet não aguentar, ele mesmo baixa em 1–2 s.
 function comecoRapido(sdp) {
-  if (!sdp || !/Chrome\//.test(navigator.userAgent)) return null;
+  if (!sdp) return null;
+  const chrome = /Chrome\//.test(navigator.userAgent);
   const kbps = Math.round(Math.min(1200, (CAM_QUALIDADES[LS.get('camQ', 'hd')] || CAM_QUALIDADES.hd)[2] / 2000));
   const linhas = sdp.split(/\r?\n/);
   const codecs = new Set(), comFmtp = new Set();
@@ -4519,13 +3643,14 @@ function comecoRapido(sdp) {
     m = /^a=fmtp:(\d+) /.exec(l);
     if (m) comFmtp.add(m[1]);
   }
-  if (!codecs.size) return null;
   const out = [];
+  let secao = -1;
   video = false;
   for (const l of linhas) {
-    if (l.startsWith('m=')) video = l.startsWith('m=video');
+    if (l.startsWith('m=')) { video = chrome && l.startsWith('m=video'); secao++; }
     let m;
-    if (video && (m = /^a=fmtp:(\d+) /.exec(l)) && codecs.has(m[1]) && !l.includes('x-google-start-bitrate')) out.push(l + ';x-google-start-bitrate=' + kbps);
+    if (ROLES[secao] === 'screenAudio' && /^a=fmtp:\d+ .*useinbandfec/.test(l) && !l.includes('stereo=')) out.push(l + ';stereo=1;sprop-stereo=1;maxaveragebitrate=160000');
+    else if (video && (m = /^a=fmtp:(\d+) /.exec(l)) && codecs.has(m[1]) && !l.includes('x-google-start-bitrate')) out.push(l + ';x-google-start-bitrate=' + kbps);
     else if (video && (m = /^a=rtpmap:(\d+) /.exec(l)) && codecs.has(m[1]) && !comFmtp.has(m[1])) out.push(l, 'a=fmtp:' + m[1] + ' x-google-start-bitrate=' + kbps);
     else out.push(l);
   }
@@ -4538,6 +3663,7 @@ async function prepareSenders(peer) {
     const tr = trs[i];
     if (!tr) return null;
     if (tr.direction !== 'sendrecv') tr.direction = 'sendrecv';
+    try { tr.sender.setStreams?.(fluxoDe(r)); } catch { /* ignore */ }
     const want = Call.local[r] || null;
     return tr.sender.track === want ? null : tr.sender.replaceTrack(want);
   }));
@@ -4600,29 +3726,40 @@ async function medirChamada() {
     if (peer.pc.connectionState !== 'connected') { peer.med = null; continue; }
     let st;
     try { st = await peer.pc.getStats(); } catch { continue; }
-    const camMid = peer.pc.getTransceivers()[ROLES.indexOf('cam')]?.mid;
-    let par = null, env = null, rec = null;
+    const trs = peer.pc.getTransceivers();
+    const mids = { [trs[ROLES.indexOf('cam')]?.mid]: 'cam', [trs[ROLES.indexOf('screen')]?.mid]: 'screen' };
+    const env = {}, rec = {};
+    let par = null;
     for (const r of st.values()) {
       if (r.type === 'transport' && r.selectedCandidatePairId) par = st.get(r.selectedCandidatePairId) || par;
       else if (r.type === 'candidate-pair' && !par && r.nominated && r.state === 'succeeded') par = r;
-      else if (r.kind === 'video' && r.mid === camMid && r.type === 'outbound-rtp') env = r;
-      else if (r.kind === 'video' && r.mid === camMid && r.type === 'inbound-rtp') rec = r;
+      else if (r.kind === 'video' && mids[r.mid] && r.type === 'outbound-rtp') env[mids[r.mid]] = r;
+      else if (r.kind === 'video' && mids[r.mid] && r.type === 'inbound-rtp') rec[mids[r.mid]] = r;
     }
     const tipo = id => st.get(id)?.candidateType;
     const relay = !!par && (tipo(par.localCandidateId) === 'relay' || tipo(par.remoteCandidateId) === 'relay');
-    const ant = peer.medAnt || {};
-    const taxa = (r, campo, a) => r && a && r.timestamp > a.t ? Math.max(0, (r[campo] - a.b) * 8000 / (r.timestamp - a.t)) : 0;
-    let perda = 0;
-    if (env) for (const r of st.values()) if (r.type === 'remote-inbound-rtp' && r.localId === env.id) perda = r.fractionLost || 0;
-    const med = {
-      relay, rtt: par?.currentRoundTripTime || 0, perda,
-      env: env && peer.pc.getTransceivers()[ROLES.indexOf('cam')]?.sender.track && env.frameHeight ? {
-        w: env.frameWidth, h: env.frameHeight, fps: Math.round(env.framesPerSecond || 0), bps: taxa(env, 'bytesSent', ant.env),
-        lim: env.qualityLimitationReason || 'none', codec: (st.get(env.codecId)?.mimeType || '').replace(/^video\//i, ''),
-      } : null,
-      rec: rec && peer.info.cam && rec.frameHeight ? { w: rec.frameWidth, h: rec.frameHeight, fps: Math.round(rec.framesPerSecond || 0), bps: taxa(rec, 'bytesReceived', ant.rec) } : null,
+    const ant = peer.medAnt || {}, novo = {};
+    const taxa = (r, campo, k) => { const a = ant[k]; novo[k] = { t: r.timestamp, b: r[campo] }; return a && r.timestamp > a.t ? Math.max(0, (r[campo] - a.b) * 8000 / (r.timestamp - a.t)) : 0; };
+    const aspereza = (e, role) => {
+      const a = ant['q' + role], q = novo['q' + role] = { s: e.qpSum || 0, n: e.framesEncoded || 0, c: e.codecId };
+      return a && a.c === q.c && q.n > a.n ? (q.s - a.s) / (q.n - a.n) / (/h26/i.test(st.get(e.codecId)?.mimeType || '') ? 51 : 255) : 0;
     };
-    peer.medAnt = { env: env && { t: env.timestamp, b: env.bytesSent }, rec: rec && { t: rec.timestamp, b: rec.bytesReceived } };
+    let perda = 0;
+    for (const r of st.values()) if (r.type === 'remote-inbound-rtp' && r.kind === 'video') perda = Math.max(perda, r.fractionLost || 0);
+    const med = { relay, rtt: par?.currentRoundTripTime || 0, perda, env: {}, rec: {} };
+    for (const role of ['cam', 'screen']) {
+      const e = env[role], r = rec[role];
+      if (e?.frameHeight && trs[ROLES.indexOf(role)]?.sender.track) med.env[role] = {
+        w: e.frameWidth, h: e.frameHeight, fps: Math.round(e.framesPerSecond || 0), bps: taxa(e, 'bytesSent', 'e' + role),
+        lim: e.qualityLimitationReason || 'none', codec: (st.get(e.codecId)?.mimeType || '').replace(/^video\//i, ''), aspero: aspereza(e, role),
+      };
+      if (r?.frameHeight && peer.info[role]) med.rec[role] = { w: r.frameWidth, h: r.frameHeight, fps: Math.round(r.framesPerSecond || 0), bps: taxa(r, 'bytesReceived', 'r' + role) };
+    }
+    peer.medAnt = novo;
+    // Processador no limite por ~6 s: passa a codificar na placa de vídeo (se ela souber).
+    peer.cpuVezes = Object.values(med.env).some(e => e.lim === 'cpu') ? (peer.cpuVezes || 0) + 1 : 0;
+    if (peer.cpuVezes >= 3 && !peer.cpuCheia) { peer.cpuCheia = true; mudouRota = true; }
+    if (ajustarDegrau(peer, med)) mudouRota = true;
     if (!!peer.med?.relay !== relay) mudouRota = true;
     peer.med = med;
   }
@@ -4634,7 +3771,7 @@ function resumoMedidor() {
   const meds = [...Call.peers.values()].filter(p => p.med);
   if (!meds.length) return null;
   const relay = meds.some(p => p.med.relay);
-  const envs = meds.map(p => p.med.env).filter(Boolean);
+  const envs = meds.flatMap(p => Object.values(p.med.env));
   const env = envs.sort((a, b) => a.h - b.h)[0] || null;      // o pior envio (em grupo, cada pessoa recebe um)
   const perda = Math.max(...meds.map(p => p.med.perda)), rtt = Math.max(...meds.map(p => p.med.rtt));
   const lim = env && env.lim !== 'none' ? env.lim : '';
@@ -4646,9 +3783,11 @@ function resumoMedidor() {
     : 'Conexão direta entre os computadores (a melhor para vídeo).'];
   for (const p of meds) {
     const quem = meds.length > 1 ? ` para ${nomeLimpo(person(p.info.email)?.name || 'alguém')}` : '';
-    const e = p.med.env, r = p.med.rec;
-    if (e) linhas.push(`Sua câmera${quem}: ${e.w}×${e.h} a ${e.fps} fps, ${fmtMbps(e.bps)}${e.codec ? ` (${e.codec})` : ''}`);
-    if (r) linhas.push(`Você recebe${quem.replace(' para ', ' de ')}: ${r.w}×${r.h} a ${r.fps} fps, ${fmtMbps(r.bps)}`);
+    for (const [role, nome, nomeRec] of [['cam', 'Sua câmera', 'Câmera que chega'], ['screen', 'Sua tela', 'Tela que chega']]) {
+      const e = p.med.env[role], r = p.med.rec[role];
+      if (e) linhas.push(`${nome}${quem}: ${e.w}×${e.h} a ${e.fps} fps, ${fmtMbps(e.bps)}${e.codec ? ` (${e.codec})` : ''}`);
+      if (r) linhas.push(`${nomeRec}${quem.replace(' para ', ' de ')}: ${r.w}×${r.h} a ${r.fps} fps, ${fmtMbps(r.bps)}`);
+    }
   }
   if (lim === 'bandwidth') linhas.push('A internet (sua ou de quem recebe) não está dando conta: a qualidade baixou sozinha para não travar.');
   if (lim === 'cpu') linhas.push('O computador está no limite: a qualidade baixou sozinha. Feche programas pesados ou escolha uma qualidade menor em Dispositivos.');
@@ -4713,24 +3852,51 @@ const CAM_QUALIDADES = { baixa: ['Baixa', 360, 0.8e6], hd: ['HD', 720, 2.5e6], f
 // Pela retransmissão (TURN por TCP) cabe menos: acima disso a imagem trava em vez de melhorar.
 const TETO_RELAY = { cam: 1.2e6, screen: 2e6 };
 const telaPrefs = () => ({ o: LS.get('telaOque', 'monitor'), som: LS.get('telaSom', 'sistema'), q: LS.get('telaQ', 'hd'), fps: Number(LS.get('telaFps', 30)) || 30 });
-// Aplica a qualidade escolhida em quem está recebendo (taxa de bits e quadros por segundo).
+/* Escada da tela a 60 fps: quando a internet não dá conta da resolução inteira a imagem vira blocos. Aí desce um
+   degrau de cada vez, e nunca passa de 1/3. Deixado por conta própria, o navegador derruba a tela para 270p.
+   "aspero" vai de 0 (imagem perfeita) a 1 (só blocos): é o quanto o codec está tendo de jogar fora. */
+const DEGRAUS = [1, 1.5, 2, 3];
+const alturaTela = () => Call.local.screen?.getSettings?.().height || (QUALIDADES[telaPrefs().q] || QUALIDADES.hd).h || 1080;
+function ajustarDegrau(peer, med) {
+  const e = med.env.screen, antes = peer.degrau;
+  if (!e || telaPrefs().fps < 50) { peer.degrau = peer.aperto = peer.folga = 0; return antes !== 0; }
+  if (!e.aspero) return false;
+  peer.aperto = e.aspero > 0.86 ? peer.aperto + 1 : 0;
+  peer.folga = e.aspero < 0.62 ? peer.folga + 1 : 0;
+  if (peer.aperto >= 2 && antes < DEGRAUS.length - 1) { peer.degrau++; peer.aperto = 0; }
+  // Só sobe depois de ~10 s com folga, para a imagem não ficar indo e voltando.
+  if (peer.folga >= 5 && antes) { peer.degrau--; peer.folga = 0; }
+  return peer.degrau !== antes;
+}
+// Aplica a qualidade escolhida em quem está recebendo: codec, taxa de bits, quadros por segundo e prioridade.
 function aplicarQualidade() {
   const p = telaPrefs(), q = QUALIDADES[p.q] || QUALIDADES.hd;
   const cq = CAM_QUALIDADES[LS.get('camQ', 'hd')] || CAM_QUALIDADES.hd;
+  const jogo = p.fps >= 50, comTela = !!Call.local.screen;
   for (const peer of Call.peers.values()) {
     const trs = peer.pc.getTransceivers();
-    for (const [role, br, fps, pref] of [['screen', q.br, p.fps, p.fps >= 50 ? 'maintain-framerate' : 'maintain-resolution'], ['cam', cq[2], 30, 'balanced']]) {
+    for (const [role, br, fps, h, pref] of [['screen', q.br * (jogo ? 2 : 1), p.fps, alturaTela(), 'maintain-resolution'], ['cam', cq[2], 30, cq[1], 'balanced']]) {
       const sender = trs[ROLES.indexOf(role)]?.sender;
       if (!sender?.track) continue;
-      try {
+      const tentar = comCodec => {
         const prm = sender.getParameters();
         if (!prm.encodings?.length) prm.encodings = [{}];
-        prm.encodings[0].maxBitrate = peer.med?.relay ? Math.min(br, TETO_RELAY[role]) : br;
-        prm.encodings[0].maxFramerate = fps;
-        prm.encodings[0].scaleResolutionDownBy = 1;
+        const e = prm.encodings[0];
+        e.maxBitrate = peer.med?.relay ? Math.min(br, TETO_RELAY[role]) : br;
+        e.maxFramerate = fps;
+        e.scaleResolutionDownBy = role === 'screen' ? DEGRAUS[peer.degrau || 0] : 1;
+        e.priority = e.networkPriority = role === 'screen' ? 'high' : comTela ? 'low' : 'medium'; // compartilhando, a tela vem primeiro
         prm.degradationPreference = pref;
-        sender.setParameters(prm).catch(() => {});
-      } catch { /* navegador sem suporte */ }
+        if (comCodec) {
+          const ordem = ordemCodecs(role, fps, h, peer);
+          const placa = placaCodifica('h264', h, fps);
+          const acha = n => (n === 'h264' && placa && prm.codecs?.find(x => nomeCodec(x) === n && perfilH264(x).slice(0, 4) === perfilH264(placa).slice(0, 4) && !/packetization-mode=0/.test(x.sdpFmtpLine))) || prm.codecs?.find(x => nomeCodec(x) === n);
+          const c = ordem.map(acha).find(Boolean);
+          if (c) e.codec = c;
+        }
+        return sender.setParameters(prm);
+      };
+      try { tentar(true).catch(() => tentar(false)).catch(() => {}); } catch { /* navegador sem suporte */ }
     }
   }
 }
@@ -4782,6 +3948,7 @@ async function startScreen() {
     try { v.contentHint = p.fps >= 50 ? 'motion' : 'detail'; } catch { /* ignore */ }
     v.onended = () => { if (Call.local.screen === v) { stopScreen(); sendCallState(); renderCallUi(); } };
     setLocal('screen', v);
+    try { if (a) a.contentHint = 'music'; } catch { /* ignore */ }
     setLocal('screenAudio', a);
     Call.state.screen = true;
     Call.spot = 's:me';

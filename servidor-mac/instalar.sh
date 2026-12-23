@@ -6,7 +6,7 @@
 #      bash servidor-mac/instalar.sh
 #
 #  O que ele faz:
-#   1. Confere/instala Node.js e Caddy (pelo Homebrew).
+#   1. Confere/instala Rust e Caddy (pelo Homebrew) e compila o servidor.
 #   2. Configura o .env (contato de privacidade, administradores, endereço público).
 #   3. Cria serviços que ligam sozinhos com o Mac (launchd): o servidor do MSN,
 #      o Caddy (HTTPS com certificado válido e gratuito) e um "não dormir".
@@ -41,10 +41,9 @@ if ! command -v brew >/dev/null 2>&1; then
   exit 1
 fi
 BREW_PREFIX="$(brew --prefix)"
-if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
-  brew install node
-fi
-ok "Node.js $(node -v)"
+export PATH="$HOME/.cargo/bin:$PATH"
+command -v cargo >/dev/null 2>&1 || brew install rust
+ok "Rust $(rustc --version | awk '{print $2}')"
 if [ "$MODO" = "tunel" ]; then
   command -v cloudflared >/dev/null 2>&1 || brew install cloudflared
   ok "cloudflared $(cloudflared --version 2>&1 | head -1 | awk '{print $3}')"
@@ -53,9 +52,9 @@ else
   ok "Caddy $(caddy version | awk '{print $1}')"
 fi
 
-azul "2/5  Dependências do MSN 2026"
-npm ci --omit=dev --no-audit --no-fund >/dev/null
-ok "pacotes instalados"
+azul "2/5  Compilando o servidor (alguns minutos na primeira vez)"
+cargo build --release -p msn-servidor
+ok "servidor compilado"
 
 # ------------------------------------------------------------------- .env
 azul "3/5  Configuração"
@@ -107,7 +106,6 @@ fi
 
 # --------------------------------------------------------------- serviços
 azul "4/5  Serviços (ligam sozinhos com o Mac)"
-NODE_BIN="$(command -v node)"
 
 plist() { # nome, programa..., (usa $LOGS)
   local nome="$1"; shift
@@ -132,7 +130,7 @@ PLIST
   ok "br.msn2026.${nome}"
 }
 
-plist servidor "$NODE_BIN" "$PROJ/server.js"
+plist servidor "$PROJ/target/release/msn-servidor" --no-open
 plist acordado /usr/bin/caffeinate -i -s   # não deixa o Mac dormir enquanto estiver na tomada
 
 if [ "$MODO" = "tunel" ]; then
@@ -172,4 +170,4 @@ echo "  ➜ Gere o app de Windows já apontando para cá (num PC com o projeto):
 echo "      npm run build:app -- --servidor=${URL:-https://SEU-ENDERECO}"
 echo
 echo "  Logs: $LOGS  ·  Parar tudo: bash servidor-mac/desinstalar.sh"
-echo "  Se o macOS perguntar se o 'node' ou o 'caddy' podem aceitar conexões, clique em Permitir."
+echo "  Se o macOS perguntar se o 'msn-servidor' ou o 'caddy' podem aceitar conexões, clique em Permitir."

@@ -1,21 +1,21 @@
 'use strict';
 /*
- * Gera dist/MSN2026.exe — o aplicativo portátil para Windows (~1,5 MB, sem instalação).
+ * Gera dist/MSN2026.exe — o aplicativo portátil para Windows (menos de 1 MB, sem instalação).
  *
  *   npm run build:app -- --servidor=https://203-0-113-10.sslip.io
  *
  * O endereço do servidor fica gravado no .exe (dá para trocar depois pelo menu da bandeja,
- * ou colocando um arquivo servidor.txt ao lado do .exe). Precisa do .NET SDK 8+ só para gerar;
- * quem for usar o .exe não precisa de nada além do Windows 10/11.
+ * ou colocando um arquivo servidor.txt ao lado do .exe). Precisa do Rust só para gerar
+ * (https://rustup.rs); quem for usar o .exe não precisa de nada além do Windows 10/11.
+ * --saida=pasta grava em outro lugar (o normal é dist/).
  */
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const APP = path.join(ROOT, 'desktop');
-const DIST = path.join(ROOT, 'dist');
 const arg = name => (process.argv.find(a => a.startsWith(`--${name}=`)) || '').split('=').slice(1).join('=');
+const DIST = path.resolve(arg('saida') || path.join(ROOT, 'dist'));
 // --servidor aceita vários endereços separados por vírgula (ex.: o público e o da rede local).
 const servidores = (arg('servidor') || process.env.MSN_SERVIDOR || '').split(/[\s,;]+/).filter(Boolean)
   .map(s => (/^https?:\/\//i.test(s) ? s : 'https://' + s).replace(/\/+$/, ''));
@@ -60,33 +60,32 @@ function chavePrivada() {
   }
   return crypto.createPrivateKey(fs.readFileSync(CHAVE));
 }
-const b64 = s => Buffer.from(s, 'base64url').toString('base64');
 
 (async () => {
 const cert = await fingerprint();
 const priv = chavePrivada();
 const jwk = crypto.createPublicKey(priv).export({ format: 'jwk' });
-const chavePublica = `<RSAKeyValue><Modulus>${b64(jwk.n)}</Modulus><Exponent>${b64(jwk.e)}</Exponent></RSAKeyValue>`;
 // Versão = data e hora do build (aaaammddhhmm). O servidor lê a "MSN2026-VERSAO:" de dentro do .exe
 // para saber se tem versão nova (atualização automática).
 const agora = new Date();
 const dois = n => String(n).padStart(2, '0');
 const versao = `${agora.getFullYear()}${dois(agora.getMonth() + 1)}${dois(agora.getDate())}${dois(agora.getHours())}${dois(agora.getMinutes())}`;
-fs.writeFileSync(path.join(APP, 'Build.cs'),
-  `// Gerado por scripts/build-app.js — servidor(es), certificado padrão e versão gravados no .exe.\nnamespace Msn2026 { internal static class Build { public const string ServidorPadrao = "${servidor}"; public const string CertificadoPadrao = "${cert}"; public const string Versao = "${versao}"; public const string Marca = "MSN2026-VERSAO:" + Versao; public const string ChaveAtualizacao = "${chavePublica}"; } }\n`);
-
 console.log(`Gerando o aplicativo${servidor ? ` para ${servidor}` : ' (vai perguntar o servidor na primeira vez)'}…`);
-// A versão do build vai também nas propriedades do arquivo (botão direito → Propriedades → Detalhes).
-execFileSync('dotnet', ['build', '-c', 'Release', '-nologo', '-v', 'q', `-p:InformationalVersion=${versao}`], { cwd: APP, stdio: 'inherit' });
+// Servidor, certificado, versão e chave pública entram no .exe por variáveis de ambiente (aplicativo/build.rs):
+// nada disso fica gravado em arquivo do projeto.
+execFileSync('cargo', ['build', '-p', 'msn2026', '--profile', 'app', '--quiet', ...(process.env.CARGO_JOBS ? ['-j', process.env.CARGO_JOBS] : [])], { cwd: ROOT, stdio: 'inherit', env: { ...process.env,
+  PATH: path.join(os.homedir(), '.cargo', 'bin') + path.delimiter + process.env.PATH,
+  MSN_SERVIDOR_PADRAO: servidor, MSN_CERTIFICADO_PADRAO: cert, MSN_VERSAO: versao, MSN_CHAVE_N: jwk.n, MSN_CHAVE_E: jwk.e } });
+const gerado = path.join(ROOT, 'target', 'app', 'MSN2026.exe');
 
 fs.mkdirSync(DIST, { recursive: true });
 const exe = path.join(DIST, 'MSN2026.exe');
 // O .exe antigo pode estar aberto: o Windows deixa renomear um executável em uso, então ele sai da frente.
-try { fs.copyFileSync(path.join(APP, 'bin', 'Release', 'net48', 'MSN2026.exe'), exe); } catch (e) {
+try { fs.copyFileSync(gerado, exe); } catch (e) {
   if (e.code !== 'EBUSY' && e.code !== 'EPERM') throw e;
   const velho = exe + '.' + Date.now() + '.antigo';
   fs.renameSync(exe, velho);
-  fs.copyFileSync(path.join(APP, 'bin', 'Release', 'net48', 'MSN2026.exe'), exe);
+  fs.copyFileSync(gerado, exe);
   console.log('(o MSN2026.exe antigo estava aberto; ficou como ' + path.basename(velho) + ')');
 }
 // Assinatura (RSA-SHA256 do .exe inteiro, em base64) ao lado: vai junto para a pasta downloads/ do servidor.
@@ -115,5 +114,5 @@ fs.writeFileSync(path.join(DIST, 'LEIA-ME.txt'), [
   'clique em "Mais informações" → "Executar assim mesmo".',
   '',
 ].join('\r\n'));
-console.log(`\nPronto!  ${path.relative(ROOT, exe)}  (${(fs.statSync(exe).size / 1048576).toFixed(1)} MB)\n`);
+console.log(`\nPronto!  ${path.relative(ROOT, exe) || exe}  (${(fs.statSync(exe).size / 1048576).toFixed(2)} MB)\n`);
 })().catch(e => { console.error(e.message); process.exit(1); });

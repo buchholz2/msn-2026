@@ -68,7 +68,7 @@ sizes.forEach((sz, i) => {
   offset += imgs[i].length;
 });
 const ico = Buffer.concat([header, dir, ...imgs]);
-fs.writeFileSync(path.join(ROOT, 'desktop', 'app.ico'), ico);
+fs.writeFileSync(path.join(ROOT, 'aplicativo', 'app.ico'), ico);
 fs.writeFileSync(path.join(ROOT, 'public', 'favicon.ico'), ico);
 fs.rmSync(TMP, { recursive: true, force: true });
-console.log('ok desktop/app.ico');
+console.log('ok aplicativo/app.ico');

@@ -12,7 +12,7 @@ A resposta vem assim que possível. Quando a correção sair, você ganha os cr�
 
 ## O que está no escopo
 
-- O servidor (`server.js`, `lib/`), o app web (`public/`) e o app de Windows (`desktop/`).
+- O servidor (`servidor/`), o app web (`public/`), o app de Windows (`aplicativo/`) e o de Mac (`mac/`).
 - Problemas como: ler ou escrever em conversas dos outros, roubar sessão, XSS, executar código, ler arquivos do servidor, derrubar o servidor com pouco esforço e enganar o atualizador do `.exe`.
 
 ## Fora do escopo

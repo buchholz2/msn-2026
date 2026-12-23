@@ -1,23 +1,17 @@
 {
   "name": "msn-2026",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Mensageiro instantâneo inspirado no MSN clássico, com visual 2026",
-  "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "cargo run --release -p msn-servidor -- --no-open",
+    "build:servidor": "cargo build --release -p msn-servidor",
     "build:app": "node scripts/build-app.js",
-    "build:servidor-exe": "node scripts/build-servidor-exe.js",
     "icons": "node scripts/make-icons.js",
     "test": "node scripts/testes.js"
   },
-  "dependencies": {
-    "selfsigned": "^5.5.0",
-    "ws": "^8.18.0"
-  },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "postject": "^1.0.0-alpha.6"
+    "ws": "^8.18.0"
   },
   "engines": {
     "node": ">=20"
