@@ -151,7 +151,9 @@ def pts_estrela(r=1, r2=.5, pontas=5, macio=.14):
 def almofada(m, contorno, alt=.5, pai=None, res=150, **_):
     """Contorno 2D inflado como balão: resolve a equação de uma membrana sob pressão (sem calombos)."""
     from mathutils.geometry import delaunay_2d_cdt
-    P2 = np.array(contorno, float); lo, hi = P2.min(0), P2.max(0); h = (hi - lo).max() / res; nx, ny = np.ceil((hi - lo) / h).astype(int) + 5
+    P2 = np.array(contorno, float); lo, hi = P2.min(0), P2.max(0); h = (hi - lo).max() / res
+    lados = np.roll(P2, -1, 0) - P2; P2 = np.concatenate([a + d * np.linspace(0, 1, q, endpoint=False)[:, None] for a, d in zip(P2, lados) for q in [max(1, round(float(np.hypot(*d)) / (h * 1.1)))]])   # borda em passos iguais
+    nx, ny = np.ceil((hi - lo) / h).astype(int) + 5
     X, Y = np.meshgrid(lo[0] + (np.arange(nx) - 2) * h, lo[1] + (np.arange(ny) - 2) * h); den = np.zeros(X.shape, bool); Q = np.roll(P2, 1, 0)
     for (ax, ay), (bx, by) in zip(P2, Q):
         c = (ay > Y) != (by > Y)
@@ -166,13 +168,21 @@ def almofada(m, contorno, alt=.5, pai=None, res=150, **_):
     def alto(p): fx, fy = (p[0] - lo[0]) / h + 2, (p[1] - lo[1]) / h + 2; i, j = int(fx), int(fy); a_, b_ = fx - i, fy - j; return max(.0, (u[j, i] * (1 - a_) + u[j, i + 1] * a_) * (1 - b_) + (u[j + 1, i] * (1 - a_) + u[j + 1, i + 1] * a_) * b_)
     n = len(P2); pts = [Vector(p) for p in P2]; k = 3
     miolo = [Vector((X[j, i], Y[j, i])) for j in range(2, ny - 2, k) for i in range(2, nx - 2, k) if den[max(0, j - 2):j + 3, max(0, i - 2):i + 3].all()]
-    for q in (.6, 1.6, 3.2):   # anéis perto da borda, onde a curva é mais forte
+    # Anéis colados na borda, onde a curva é mais forte. A altura ali cresce com a raiz da distância: medida mais para
+    # dentro e calculada, porque a grade, perto da borda, é uma escadinha.
+    A, B = P2, np.roll(P2, -1, 0); D = B - A; giro_ = 1 if (A[:, 0] * B[:, 1] - B[:, 0] * A[:, 1]).sum() > 0 else -1; anel = {}
+    def longe(c): k_ = np.clip(((c - A) * D).sum(1) / np.maximum((D * D).sum(1), 1e-12), 0, 1); return float(np.hypot(*(A + D * k_[:, None] - c).T).min())
+    miolo = [c for c in miolo if longe(np.array(c)) > 3.9 * h]
+    for q in (.7, 1.7, 3.0):
         for i in range(n):
-            t = (pts[(i + 1) % n] - pts[i - 1]).normalized(); nn = Vector((-t.y, t.x)) * h * q
-            for c in (pts[i] + nn, pts[i] - nn):
-                jj, ii = int(round((c.y - lo[1]) / h + 2)), int(round((c.x - lo[0]) / h + 2))
-                if 0 <= jj < ny and 0 <= ii < nx and den[jj, ii]: miolo.append(c)
-    v, _, f, *_r = delaunay_2d_cdt(pts + miolo, [(i, (i + 1) % n) for i in range(n)], [list(range(n))], 1, h * .3)
+            tg = (pts[(i + 1) % n] - pts[i - 1]).normalized(); nn = Vector((-tg.y, tg.x)) * h * giro_; c = pts[i] + nn * q
+            if longe(np.array(c)) < q * h * .93: continue   # canto: o anel cruzaria com o vizinho
+            f_ = pts[i] + nn * 5; jj, ii = int((f_.y - lo[1]) / h + 2), int((f_.x - lo[0]) / h + 2); bom = 0 <= jj < ny and 0 <= ii < nx and den[jj, ii] and longe(np.array(f_)) > 4.5 * h
+            if q > .7 and i % 2 and bom: continue
+            anel[(round(c.x, 7), round(c.y, 7))] = alto(f_) * math.sqrt(q / 5) if bom else None; miolo.append(c)
+    v, _, f, *_r = delaunay_2d_cdt(pts + miolo, [(i, (i + 1) % n) for i in range(n)], [list(range(n))], 1, h * .05)
+    alto_ = alto
+    def alto(c): a = anel.get((round(c.x, 7), round(c.y, 7))); return a if a else alto_(c)
     al = [alto(c) for c in v]; borda = set()
     from collections import Counter
     ar = Counter(tuple(sorted((g[i], g[i - 1]))) for g in f for i in range(len(g))); [borda.update(e) for e, c in ar.items() if c == 1]
@@ -182,7 +192,7 @@ def almofada(m, contorno, alt=.5, pai=None, res=150, **_):
         else: tras[i] = len(vs); vs.append((c.x, al[i], c.y))
     me = bpy.data.meshes.new('almofada'); me.from_pydata(vs, [], [tuple(g) for g in f] + [tuple(tras[i] for i in reversed(g)) for g in f]); me.update(); o = _obj('almofada', me, m, pai)
     import bmesh; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
-    w = o.modifiers.new('s', 'SMOOTH'); w.factor = .5; w.iterations = 3; return aplicar(o)
+    vg = o.vertex_groups.new(name='miolo'); vg.add([i for i in range(len(vs)) if i not in borda], 1, 'REPLACE'); w = o.modifiers.new('s', 'SMOOTH'); w.factor = .5; w.iterations = 3; w.vertex_group = 'miolo'; return aplicar(o)
 
 # ------------------------------------------------------------------ movimento
 class Cena:
