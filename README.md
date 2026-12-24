@@ -48,6 +48,8 @@ Os apps da Release já vêm configurados para o servidor de testes. O de Windows
 > [!NOTE]
 > O `.exe` não tem assinatura digital paga, então o Windows pode mostrar o aviso do SmartScreen na primeira vez.
 > Clique em **Mais informações → Executar assim mesmo**. Se preferir, compile você mesmo (veja abaixo).
+>
+> Se aparecer **"O controle inteligente de aplicativos bloqueou…"** (Windows 11), não existe liberação para um programa só. Não precisa desligar a proteção: abra o MSN no Edge ou no Chrome e use **Instalar MSN 2026** no fim da barra de endereço.
 
 **Requisitos:** Windows 10 ou 11. Ele usa o motor do Edge que já vem no Windows (WebView2), por isso o arquivo tem só ~1,4 MB.
 
