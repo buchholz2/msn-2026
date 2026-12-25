@@ -3736,8 +3736,14 @@ function mediaError(e, what) {
   const denied = e?.name === 'NotAllowedError' || e?.name === 'SecurityError';
   toast({ icon: denied ? '🚫' : '⚠️', title: `Sem acesso ${what === 'câmera' ? 'à câmera' : 'ao microfone'}`, text: denied ? `O ${what === 'câmera' ? 'acesso à câmera' : 'acesso ao microfone'} foi bloqueado. Libere no cadeado ao lado do endereço do site.` : `Não encontrei ${what === 'câmera' ? 'nenhuma câmera' : 'nenhum microfone'} disponível.` });
 }
+// Entradas que são uma mistura do que toca no PC (Mixagem estéreo, canal "Stream" de misturador): a voz dos outros volta junto.
+const MIC_MISTURA = /stereo ?mix|mixagem est[ée]reo|what u hear|wave out mix|loopback|stream mix|wave link stream|fifine - stream/i;
+function avisarMicMistura(t) {
+  if (t && MIC_MISTURA.test(t.label)) toast({ icon: '🎤', title: 'Esse microfone pega o som do PC', text: `"${t.label}" mistura tudo o que toca, até a voz de quem está na chamada. Escolha o microfone de verdade em Dispositivos e qualidade.` });
+  return t;
+}
 async function getMic(retry = true) {
-  try { return (await navigator.mediaDevices.getUserMedia({ audio: audioConstraints() })).getAudioTracks()[0]; } catch (e) {
+  try { return avisarMicMistura((await navigator.mediaDevices.getUserMedia({ audio: audioConstraints() })).getAudioTracks()[0]); } catch (e) {
     if (retry && LS.get('micId', '') && e?.name !== 'NotAllowedError') { LS.del('micId'); return getMic(false); }
     mediaError(e, 'microfone');
     return null;
@@ -4213,7 +4219,7 @@ function compartilharModal() {
       title: '🖥️ Compartilhar',
       sub: 'Depois o Windows mostra a lista para você escolher exatamente qual tela ou janela.',
       body: `<div class="esc-grupo"><span>O que</span><div class="esc-ops">${op('o', 'monitor', 'Tela inteira')}${op('o', 'window', 'Uma janela')}${MODO ? '' : op('o', 'browser', 'Aba do navegador')}</div></div>
-        <div class="esc-grupo"><span>Som</span><div class="esc-ops">${op('som', 'nenhum', 'Sem som')}${op('som', 'sistema', 'Do computador', 'tudo que toca')}${op('som', 'janela', 'Só da janela', 'quando der')}</div></div>
+        <div class="esc-grupo"><span>Som</span><div class="esc-ops">${op('som', 'nenhum', 'Sem som')}${op('som', 'sistema', 'Do computador', 'menos a chamada')}${op('som', 'janela', 'Só da janela', 'quando der')}</div></div>
         <div class="esc-grupo"><span>Qualidade</span><div class="esc-ops">${Object.entries(QUALIDADES).map(([k, q]) => op('q', k, q.nome, q.det)).join('')}</div></div>
         <div class="esc-grupo"><span>Fluidez</span><div class="esc-ops">${[15, 30, 60].map(f => op('fps', f, `${f} fps`, f === 15 ? 'textos, mais leve' : f === 60 ? 'jogos e vídeos' : 'equilibrado')).join('')}</div></div>
         <p class="esc-aviso">Qualidade alta usa mais internet de quem envia e de quem recebe. Se travar, a qualidade baixa sozinha.</p>`,
@@ -4228,6 +4234,13 @@ function compartilharModal() {
     });
   });
 }
+// O som do computador inclui a voz de quem está na chamada: sem o restrictOwnAudio ela voltaria como eco para
+// quem falou. O som de uma aba ou de uma janela só não tem esse problema.
+function levaVozDaChamada(video, audio, p) {
+  const oque = video.getSettings?.().displaySurface;
+  if (oque === 'browser' || (oque === 'window' && p.som === 'janela')) return false;
+  return !navigator.mediaDevices.getSupportedConstraints().restrictOwnAudio || audio.getSettings?.().restrictOwnAudio === false;
+}
 async function startScreen() {
   if (!navigator.mediaDevices?.getDisplayMedia) return toast({ icon: '🖥️', title: 'Compartilhar tela', text: 'Este navegador não permite compartilhar a tela (no celular, use um computador).' });
   const p = await compartilharModal();
@@ -4236,15 +4249,20 @@ async function startScreen() {
     const comSom = p.som !== 'nenhum';
     const s = await navigator.mediaDevices.getDisplayMedia({
       video: { displaySurface: p.o, ...restricoesTela(p) },
-      audio: comSom ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false } : false,
+      audio: comSom ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false, restrictOwnAudio: true } : false,
       systemAudio: comSom && p.som === 'sistema' ? 'include' : 'exclude',
       windowAudio: comSom ? (p.som === 'janela' ? 'window' : 'system') : 'exclude',
       surfaceSwitching: 'include', selfBrowserSurface: 'exclude', monitorTypeSurfaces: 'include',
     });
     if (!Call.room) { s.getTracks().forEach(t => t.stop()); return; }
     const v = s.getVideoTracks()[0];
-    const a = s.getAudioTracks()[0] || null;
-    if (comSom && !a) toast({ icon: '🔇', title: 'Compartilhando sem som', text: p.o === 'window' ? 'Este Windows/navegador não deixa pegar o som de uma janela só. Para ir com som, escolha "Tela inteira".' : 'O som não foi liberado. Na lista do Windows, marque "Compartilhar áudio do sistema".' });
+    let a = s.getAudioTracks()[0] || null;
+    const pediuSom = comSom && !!a;
+    if (a && levaVozDaChamada(v, a, p)) {
+      a.stop(); a = null;
+      toast({ icon: '🔇', title: 'Compartilhando sem som', text: 'Este navegador mandaria a voz da chamada de volta para quem falou. Atualize o navegador (ou use o Edge ou o Chrome) para compartilhar com som.' });
+    }
+    if (comSom && !pediuSom) toast({ icon: '🔇', title: 'Compartilhando sem som', text: p.o === 'window' ? 'Este Windows/navegador não deixa pegar o som de uma janela só. Para ir com som, escolha "Tela inteira".' : 'O som não foi liberado. Na lista do Windows, marque "Compartilhar áudio do sistema".' });
     try { v.contentHint = p.fps >= 50 ? 'motion' : 'detail'; } catch { /* ignore */ }
     v.onended = () => { if (Call.local.screen === v) { stopScreen(); sendCallState(); renderCallUi(); } };
     setLocal('screen', v);
