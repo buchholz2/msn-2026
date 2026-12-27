@@ -834,11 +834,13 @@ function setRegMode(on) {
 const FORCA = ['Muito fraca', 'Fraca', 'Boa', 'Forte', 'Muito forte'];
 const ROTULO_REGRA = { tam: '8 caracteres ou mais', mai: 'Uma letra maiúscula', min: 'Uma letra minúscula', num: 'Um número', esp: 'Um símbolo (! @ # $ …)' };
 function medirSenha() {
-  const box = $('#senhaForca');
   const pw = $('#lfPass').value;
-  box.hidden = !regMode || !pw;
-  if (box.hidden || typeof checarSenha !== 'function') return;
-  const r = checarSenha(pw, { email: $('#lfEmail').value, nome: $('#lfName').value });
+  $('#senhaForca').hidden = !regMode || !pw;
+  if (regMode && pw) pintarForca($('#senhaForca'), pw, { email: $('#lfEmail').value, nome: $('#lfName').value });
+}
+function pintarForca(box, pw, quem) {
+  if (typeof checarSenha !== 'function') return;
+  const r = checarSenha(pw, quem);
   box.dataset.forca = r.forca;
   $('.sf-rotulo', box).textContent = r.ok ? FORCA[r.forca] : (r.longa || r.itens.every(i => i.ok) ? r.erro : FORCA[r.forca]);
   $('.sf-regras', box).innerHTML = r.longa
@@ -957,12 +959,47 @@ loginCard.addEventListener('submit', async e => {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, name, birth, terms }),
     });
     const d = await r.json().catch(() => ({}));
+    if (d.trocarSenha) { loginError(''); return criarSenhaModal(email, password); }
     if (!r.ok) return loginError(d.error || 'Não foi possível entrar.');
     entrouCom(d);
   } catch {
     loginError('Não foi possível falar com o servidor. Ele está rodando?');
   }
 });
+// Senha provisória (redefinida por quem cuida do servidor): só entra depois de criar uma nova.
+function criarSenhaModal(email, password) {
+  const salvar = async (m, b) => {
+    const nova = $('#nsPass', m).value;
+    const erro = t => { $('#nsErr', m).textContent = t; };
+    const s = typeof checarSenha === 'function' ? checarSenha(nova, { email }) : { ok: true };
+    if (!s.ok) { $('#nsPass', m).focus(); return erro(s.erro); }
+    if (nova !== $('#nsPass2', m).value) { $('#nsPass2', m).focus(); return erro('As duas senhas estão diferentes.'); }
+    if (b.disabled) return;
+    b.disabled = true;
+    erro('');
+    try {
+      const r = await fetch('/api/senha', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, nova }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return erro(d.error || 'Tente de novo.');
+      closeModal();
+      entrouCom(d);
+    } catch { erro('Não foi possível falar com o servidor.'); } finally { b.disabled = false; }
+  };
+  modal({
+    title: '🔑 Crie sua senha nova',
+    sub: 'Sua senha foi redefinida. A provisória só serve para chegar até aqui: escolha uma que só você saiba.',
+    body: `<label class="field"><span>Senha nova</span><input id="nsPass" class="input" type="password" maxlength="128" autocomplete="new-password"></label>
+      <div class="senha-forca" aria-live="polite" hidden><div class="sf-barra"><i></i><i></i><i></i><i></i></div><span class="sf-rotulo"></span><ul class="sf-regras"></ul></div>
+      <label class="field"><span>Repita a senha nova</span><input id="nsPass2" class="input" type="password" maxlength="128" autocomplete="new-password"></label>
+      <p id="nsErr" class="login-err" role="alert"></p>`,
+    actions: [{ label: 'Cancelar' }, { label: 'Salvar e entrar', cls: 'primary', action: salvar }],
+    onOpen: m => {
+      const i = $('#nsPass', m), box = $('.senha-forca', m);
+      i.oninput = () => { box.hidden = !i.value; if (i.value) pintarForca(box, i.value, { email }); };
+      m.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); salvar(m, $('.btn.primary', m)); } };
+    },
+  });
+}
 function entrouCom(d) {
   token = d.token;
   if ($('#lfRemember').checked) LS.set('token', token); else { LS.del('token'); SS.set('token', token); }

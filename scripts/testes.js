@@ -4,7 +4,7 @@
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const WebSocket = require('ws');
 const PORT = 3900 + Math.floor(Math.random() * 90);
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'msn-teste-'));
@@ -30,14 +30,19 @@ fs.writeFileSync(ENV_FILE, ['ADMIN_EMAILS=adm@t.com', 'CONTATO_PRIVACIDADE=priva
 const EXE = process.platform === 'win32' ? '.exe' : '';
 const servidor = process.env.MSN_SERVIDOR || ['release', 'rapido'].map(d => path.join(__dirname, '..', 'target', d, 'msn-servidor' + EXE)).filter(f => fs.existsSync(f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];   // o compilado mais recente
 if (!servidor) { console.error('Compile o servidor primeiro: npm run build:servidor'); process.exit(1); }
-const srv = spawn(servidor, ['--no-open'], {
+const OPCOES = {
   cwd: path.join(__dirname, '..'),
   // O contato e os moderadores vêm de um .env de teste (garante que o servidor lê o .env antes de configurar a LGPD).
   env: { ...process.env, PORT: String(PORT), HTTPS_PORT: '0', STUN_PORT: String(PORT + 100), MSN_DATA: DATA, MSN_ENV_FILE: ENV_FILE, MSN_DOWNLOADS: path.join(DATA, 'downloads'), GIPHY_API_KEY: '', CADASTROS_POR_IP_HORA: '1000', TENTATIVAS_POR_MINUTO: '1000', TURN_SECRET: 'segredo-de-teste', TURN_URL: 'turns:turn.exemplo.test:8443?transport=tcp', CONTATO_PRIVACIDADE: '', ADMIN_EMAILS: '',
     GOOGLE_CLIENT_ID: 'teste-id', GOOGLE_CLIENT_SECRET: 'segredo', URL_PUBLICA: B, GOOGLE_TOKEN_URL: `http://localhost:${FAKE_G}/token` },
-  stdio: 'ignore',
-});
-const finish = code => { srv.kill(); fakeGoogle.close(); setTimeout(() => { try { fs.rmSync(DATA, { recursive: true, force: true }); } catch {} process.exit(code); }, 300); };
+};
+// Senha redefinida por quem cuida do servidor: banco à parte, com o servidor parado.
+const DATA_R = fs.mkdtempSync(path.join(os.tmpdir(), 'msn-teste-r-'));
+const PORTA_R = PORT + 400;
+const envR = { ...OPCOES.env, PORT: String(PORTA_R), STUN_PORT: '0', MSN_DATA: DATA_R };
+const redefinir = (quem, senha) => spawnSync(servidor, ['--no-open', '--redefinir=' + quem], { ...OPCOES, env: envR, input: senha + '\n', encoding: 'utf8', timeout: 20000 });
+const srv = spawn(servidor, ['--no-open'], { ...OPCOES, stdio: 'ignore' });
+const finish = code => { srv.kill(); fakeGoogle.close(); setTimeout(() => { try { fs.rmSync(DATA, { recursive: true, force: true }); fs.rmSync(DATA_R, { recursive: true, force: true }); } catch {} process.exit(code); }, 300); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const post = (p, b, tok) => fetch(B + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: tok } : {}) }, body: JSON.stringify(b) }).then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) }));
 let pass = 0, fail = 0;
@@ -429,6 +434,40 @@ async function client(email, name, birth) {
   for (let i = 0; i < 10; i++) await post('/api/login', { email: 's4@t.com', password: 'Errada-123' + i });
   ok((await post('/api/login', { email: 's4@t.com', password: 'Senha-forte-1' })).status === 429, 'login: 10 senhas erradas travam a conta por 15 min');
   ok((await post('/api/login', { email: 's1@t.com', password: 'Senha-forte-1' })).token, 'login: as outras contas continuam entrando');
+  {
+    const R = 'http://localhost:' + PORTA_R, arq = path.join(DATA_R, 'db.json');
+    const postR = (p, b) => fetch(R + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) }));
+    let s;
+    const subir = async () => { s = spawn(servidor, ['--no-open'], { ...OPCOES, env: envR, stdio: 'ignore' }); for (let i = 0; i < 50; i++) { try { await fetch(R + '/api/info'); break; } catch { await sleep(100); } } };
+    const parar = async () => { await sleep(700); const fim = new Promise(r => s.once('exit', r)); s.kill(); await fim; };
+    await subir();
+    const v = await postR('/api/register', { email: 'vera@t.com', name: 'Vera', password: 'Senha-forte-1', birth: '1990-01-01', terms: true });
+    await postR('/api/register', { email: 'outra@t.com', name: 'Outra', password: 'Senha-forte-1', birth: '1990-01-01', terms: true });
+    await sleep(700);
+    const comServidor = redefinir('vera@t.com', '123');
+    ok(comServidor.status === 1 && (await postR('/api/login', { email: 'vera@t.com', password: 'Senha-forte-1' })).token, 'redefinir: com o servidor rodando não mexe em nada');
+    await parar();
+    ok(redefinir('ninguem#0000', '123').status === 1, 'redefinir: conta que não existe é recusada');
+    const { nick, tag } = JSON.parse(fs.readFileSync(arq)).users['vera@t.com'];
+    ok(redefinir(nick + '#' + tag, '123').status === 0, 'redefinir: senha provisória pelo código da conta');
+    ok(!Object.values(JSON.parse(fs.readFileSync(arq)).tokens).some(t => t.email === 'vera@t.com'), 'redefinir: encerra as sessões abertas');
+    await subir();
+    const l = await postR('/api/login', { email: 'vera@t.com', password: '123' });
+    ok(l.status === 403 && l.trocarSenha === true && !l.token, 'senha provisória não entra: pede a senha nova');
+    ok((await postR('/api/login', { email: 'vera@t.com', password: 'Senha-forte-1' })).status === 401, 'senha antiga deixa de valer');
+    ok((await postR('/api/senha', { email: 'vera@t.com', password: 'errada', nova: 'Nova-forte-2' })).status === 401, 'criar senha exige a provisória certa');
+    ok((await postR('/api/senha', { email: 'vera@t.com', password: '123', nova: '123' })).status === 400 && (await postR('/api/senha', { email: 'vera@t.com', password: '123', nova: 'curta' })).status === 400, 'senha nova segue as regras');
+    const n = await postR('/api/senha', { email: 'vera@t.com', password: '123', nova: 'Nova-forte-2' });
+    ok(n.token && (await postR('/api/login', { email: 'vera@t.com', password: 'Nova-forte-2' })).token, 'senha nova criada: entra na hora e no próximo login');
+    ok((await postR('/api/login', { email: 'vera@t.com', password: '123' })).status === 401 && (await postR('/api/senha', { email: 'vera@t.com', password: 'Nova-forte-2', nova: 'Outra-forte-3' })).status === 400, 'provisória só serve uma vez');
+    ok(v.token && (await postR('/api/login', { email: 'outra@t.com', password: 'Senha-forte-1' })).token, 'redefinir não mexe nas outras contas');
+    await parar();
+    redefinir('vera@t.com', '123');
+    const db = JSON.parse(fs.readFileSync(arq)); db.users['vera@t.com'].provisoria = 1; fs.writeFileSync(arq, JSON.stringify(db));
+    await subir();
+    ok(/venceu/.test((await postR('/api/login', { email: 'vera@t.com', password: '123' })).error) && /venceu/.test((await postR('/api/senha', { email: 'vera@t.com', password: '123', nova: 'Nova-forte-2' })).error), 'senha provisória vence');
+    await parar();
+  }
   for (let i = 0; i < 10; i++) s3.send({ t: 'serverJoin', code: 'chute' + i + 'abcdef' });
   await sleep(250);
   s3.send({ t: 'serverJoin', code: 'outrochute123' }); await sleep(150);

@@ -65,6 +65,9 @@ pub struct Usuario {
     pub name: String,
     pub salt: String,
     pub pass: String,
+    /// Senha provisória (quem cuida do servidor redefiniu): vale até esta hora e só serve para criar outra.
+    #[serde(skip_serializing_if = "vazio")]
+    pub provisoria: i64,
     pub pm: String,
     pub avatar: Option<String>,
     pub accent: String,

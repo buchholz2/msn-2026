@@ -159,6 +159,16 @@ TURN_URL=turns:seu-servidor.exemplo.com:443?transport=tcp
 
 O servidor entrega a cada pessoa uma credencial que vale 24 h. Entre contatos as chamadas continuam diretas (não gastam a sua internet). Deixe o coturn ouvindo só no `127.0.0.1`, com `allowed-peer-ip=127.0.0.1` e `no-tcp-relay`, para ele não virar um proxy aberto.
 
+### Alguém esqueceu a senha
+
+Pare o servidor e rode, com o código (`nome#1234`) ou o e-mail da pessoa:
+
+```bash
+echo 123 | ./msn-servidor --no-open "--redefinir=nome#1234"
+```
+
+A senha provisória vale por 7 dias e não abre a conta: só serve para a pessoa criar uma senha nova. As sessões abertas dela são encerradas.
+
 ### Testes
 
 ```bash

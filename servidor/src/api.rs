@@ -65,6 +65,7 @@ pub async fn rota(app: &App, p: Ped) -> Result<Response, Negado> {
     match (p.metodo.clone(), r.as_str()) {
         (Method::POST, "register") => cadastrar(app, p).await,
         (Method::POST, "login") => entrar(app, p).await,
+        (Method::POST, "senha") => criar_senha(app, p).await,
         (Method::POST, "logout") => {
             let mut e = app.est();
             e.db.tokens.shift_remove(p.cab("authorization"));
@@ -149,10 +150,8 @@ async fn cadastrar(app: &App, p: Ped) -> Result<Response, Negado> {
     Ok(json_r(json!({ "token": e.nova_sessao(&email), "email": email })))
 }
 
-async fn entrar(app: &App, p: Ped) -> Result<Response, Negado> {
-    let ip = p.ip.clone();
-    if app.est().lim.tentativas.insistiu(&ip, app.cfg.tentativas_min, MIN) { return muitas(); }
-    let b = p.json().await;
+/// Confere e-mail e senha, com os limites de tentativas e a suspensão. Devolve a conta.
+async fn autenticar(app: &App, b: &Value) -> Result<String, Negado> {
     let email = norm_email(&texto(b.get("email")));
     // Por conta: 10 senhas erradas em 15 min travam a conta por um tempo (mesmo trocando de IP).
     if app.est().lim.login.recentes(&email, 15 * MIN) >= 10 { return negado(429, "Muitas tentativas erradas nesta conta. Espere 15 minutos."); }
@@ -168,8 +167,62 @@ async fn entrar(app: &App, p: Ped) -> Result<Response, Negado> {
         let como = if app.cfg.contato.is_empty() { String::new() } else { format!(" Para contestar, escreva para {} informando o protocolo {}.", app.cfg.contato, s.report.as_deref().unwrap_or("")) };
         return negado(403, format!("Esta conta está suspensa. Motivo: {}.{como}", s.reason));
     }
+    if u.provisoria != 0 && agora() > u.provisoria { return negado(403, "Sua senha provisória venceu. Peça outra para quem cuida do servidor."); }
+    Ok(email)
+}
+
+async fn entrar(app: &App, p: Ped) -> Result<Response, Negado> {
+    let ip = p.ip.clone();
+    if app.est().lim.tentativas.insistiu(&ip, app.cfg.tentativas_min, MIN) { return muitas(); }
+    let b = p.json().await;
+    let email = autenticar(app, &b).await?;
+    let mut e = app.est();
+    // Senha provisória não abre sessão: só serve para criar a senha nova (POST /api/senha).
+    if e.u(&email).is_some_and(|u| u.provisoria != 0) {
+        return Ok(com_status(403, &json!({ "error": "Sua senha foi redefinida. Crie uma senha nova para entrar.", "trocarSenha": true })));
+    }
     e.registrar_acesso(&email, &ip, "login");
     Ok(json_r(json!({ "token": e.nova_sessao(&email), "email": email })))
+}
+
+/// Troca a senha provisória por uma escolhida pela pessoa e já entra.
+async fn criar_senha(app: &App, p: Ped) -> Result<Response, Negado> {
+    let ip = p.ip.clone();
+    if app.est().lim.tentativas.insistiu(&ip, app.cfg.tentativas_min, MIN) { return muitas(); }
+    let b = p.json().await;
+    let email = autenticar(app, &b).await?;
+    let nova = texto(b.get("nova"));
+    const USADA: &str = "Esta conta não está com senha provisória.";
+    let antes = {
+        let e = app.est();
+        let Some(u) = e.u(&email).filter(|u| u.provisoria != 0) else { return negado(400, USADA) };
+        if nova == texto(b.get("password")) { return negado(400, "Escolha uma senha diferente da provisória."); }
+        if let Some(m) = senha::checar(&nova, &email, &u.name) { return negado(400, m); }
+        u.pass.clone()
+    };
+    let sal = uid::<16>();
+    let k = scrypt64(nova, sal.clone()).await;
+    let mut e = app.est();
+    // Dois pedidos ao mesmo tempo: só o primeiro troca.
+    let Some(u) = e.um(&email).filter(|u| u.provisoria != 0 && u.pass == antes) else { return negado(400, USADA) };
+    (u.salt, u.pass, u.provisoria) = (sal, hex::encode(k), 0);
+    e.encerrar_sessoes(&email);
+    e.registrar_acesso(&email, &ip, "senha nova");
+    Ok(json_r(json!({ "token": e.nova_sessao(&email), "email": email })))
+}
+
+/// `--redefinir=<e-mail ou código>`: põe uma senha provisória na conta e encerra as sessões dela.
+pub async fn redefinir(app: &App, quem: &str, provisoria: String) -> Result<String, &'static str> {
+    if provisoria.is_empty() { return Err("a senha provisória está vazia"); }
+    let email = app.est().db.users.values().find(|u| u.email == quem || u.codigo() == quem).map(|u| u.email.clone()).ok_or("não achei essa conta")?;
+    let sal = uid::<16>();
+    let k = scrypt64(provisoria, sal.clone()).await;
+    let mut e = app.est();
+    let u = e.um(&email).ok_or("não achei essa conta")?;
+    (u.salt, u.pass, u.provisoria) = (sal, hex::encode(k), agora() + 7 * DIA);
+    let codigo = u.codigo();
+    e.encerrar_sessoes(&email);
+    Ok(codigo)
 }
 
 /// Imagem, figurinha, wink ou clipe de voz. Os outros arquivos vão direto entre as pessoas (P2P).

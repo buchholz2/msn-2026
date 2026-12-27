@@ -200,6 +200,7 @@ async fn servir_tudo() {
         Ok(l) => l,
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
             println!("\n  O MSN 2026 já está rodando neste computador (porta {}).", cfg.porta);
+            if args.iter().any(|a| a.starts_with("--redefinir=")) { eprintln!("Nada foi alterado: pare o servidor antes de redefinir uma senha."); std::process::exit(1); }
             if abrir { abrir_janela(&local); }
             return;
         }
@@ -209,8 +210,20 @@ async fn servir_tudo() {
     let db = banco::ler(&cfg.dados.join("db.json")).unwrap_or_else(|e| { eprintln!("  {e}"); std::process::exit(1); });
     let sujo = Arc::new(Notify::new());
     let mut estado = Estado::novo(cfg.clone(), db, sujo.clone());
-    estado.retencao();
+    let redefinir = args.iter().find_map(|a| a.strip_prefix("--redefinir="));
+    if redefinir.is_none() { estado.retencao(); }
     let app = App(Arc::new(Nucleo { cfg: cfg.clone(), site: Default::default(), estado: Mutex::new(estado), disco: Mutex::new(false) }));
+
+    // "--redefinir=nome#1234" (ou e-mail), com o servidor parado: a senha provisória vem pela entrada padrão.
+    if let Some(quem) = redefinir {
+        let mut pw = String::new();
+        let _ = std::io::stdin().read_line(&mut pw);
+        match api::redefinir(&app, quem, pw.trim().into()).await {
+            Ok(c) => { app.gravar(true); println!("Senha provisória de {c} pronta. Vale por 7 dias, só para criar a senha nova."); }
+            Err(e) => { eprintln!("Nada foi alterado: {e}."); std::process::exit(1); }
+        }
+        return;
+    }
 
     // Grava 400 ms depois da mudança (junta várias numa gravação só).
     let a = app.clone();
