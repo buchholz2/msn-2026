@@ -179,7 +179,8 @@ async fn entrar(app: &App, p: Ped) -> Result<Response, Negado> {
     let mut e = app.est();
     // Senha provisória não abre sessão: só serve para criar a senha nova (POST /api/senha).
     if e.u(&email).is_some_and(|u| u.provisoria != 0) {
-        return Ok(com_status(403, &json!({ "error": "Sua senha foi redefinida. Crie uma senha nova para entrar.", "trocarSenha": true })));
+        // O texto só aparece em página aberta desde antes desta versão, que não tem a tela de criar a senha.
+        return Ok(com_status(403, &json!({ "error": "Sua senha foi redefinida. Para criar a nova, atualize a página (F5) ou feche o MSN por completo e abra de novo.", "trocarSenha": true })));
     }
     e.registrar_acesso(&email, &ip, "login");
     Ok(json_r(json!({ "token": e.nova_sessao(&email), "email": email })))
